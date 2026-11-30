@@ -2,30 +2,66 @@ package com.comp2042;
 
 import javafx.scene.paint.Color;
 
+/** Holds the rules, score, and progress for a round of Snake. */
 public class Game {
+    /** Width and height of the standard board, in cells. */
     private static final int STANDARD_BOARD_SIZE = 20;
 
+    /** Background color used to draw the playing field. */
     private Color color = Color.web("feffe4");
+    /** Number of columns in the playing field. */
     private int width;
+    /** Number of rows in the playing field. */
     private int height;
+    /** Number of coins picked up in the current round, regardless of their point values. */
     private int coinsCollected;
+    /** Number of coins currently required to win the round. */
     private int coinGoal;
+    /** Level selected when the round was created. */
     private final Level level;
+    /** Coin target restored when the round restarts. */
     private final int initialCoinGoal;
+    /** Pixel size of each grid cell before full-screen scaling. */
     private double multiplier;
+    /** Sum of the point values awarded for collected coins. */
     private int scorePoints;
+    /** Base rate of the movement timeline. */
     private double speed;
+    /** Whether the coin generator can spawn power-up coins. */
     private boolean powerUp;
+    /** Whether the difficulty setting allows the snake to wrap around the board edges. */
     private boolean noBorder;
 
+    /**
+     * Creates a Classic game with custom board and difficulty settings.
+     *
+     * @param x board width in cells
+     * @param y board height in cells
+     * @param powerUp whether power-up coins can spawn
+     * @param difficulty {@code 'E'} for Easy, {@code 'N'} for Normal, or {@code 'H'} for Hard
+     */
     public Game(int x, int y, boolean powerUp, char difficulty) {
         this(x, y, powerUp, difficulty, Level.CLASSIC);
     }
 
+    /**
+     * Creates a game on the standard board with Normal difficulty and power-up coins enabled.
+     *
+     * @param level the level selected in the main menu
+     */
     Game(Level level) {
         this(STANDARD_BOARD_SIZE, STANDARD_BOARD_SIZE, true, 'N', level);
     }
 
+    /**
+     * Configures the board and initializes the coin target for the selected level.
+     *
+     * @param x board width in cells
+     * @param y board height in cells
+     * @param powerUp whether power-up coins can spawn
+     * @param difficulty code that controls the base movement rate and border behavior
+     * @param level the source of the win condition
+     */
     private Game(int x, int y, boolean powerUp, char difficulty, Level level) {
         if (difficulty == 'E') {
             speed = 8.5;
@@ -50,70 +86,98 @@ public class Game {
         }
     }
 
+    /**
+     * Checks progress against the current coin target.
+     *
+     * @return whether the count of collected coins has reached the win target
+     */
     public boolean gameWon() {
         return coinsCollected >= coinGoal;
     }
 
+    /** Counts one collected coin toward the win target. */
     public void incScore() {
         coinsCollected++;
     }
 
+    /**
+     * Reduces Classic's coin target when obstacles occupy cells. A fixed level target stays the same.
+     *
+     * @param num number of cells newly occupied by obstacles
+     */
     public void decMaxScore(int num) {
         if (!level.hasFixedCoinGoal()) {
             coinGoal -= num;
         }
     }
 
+    /** {@return the width of the playing field in cells} */
     public int getWidth() {
         return width;
     }
 
+    /** {@return the height of the playing field in cells} */
     public int getHeight() {
         return height;
     }
 
+    /** Clears collected coins and scored points and restores the original coin target. */
     public void resetScore() {
         coinsCollected = 0;
         scorePoints = 0;
         coinGoal = initialCoinGoal;
     }
 
+    /** {@return the level associated with the current round} */
     Level getLevel() {
         return level;
     }
 
+    /** {@return the number of coins collected this round, regardless of their point values} */
     int getCoinsCollected() {
         return coinsCollected;
     }
 
+    /** {@return the current number of coins required to win the round} */
     int getCoinGoal() {
         return coinGoal;
     }
 
+    /** {@return the background color of the playing field} */
     public Color getColor() {
         return color;
     }
 
+    /** {@return the pixel size of a grid cell before full-screen scaling} */
     public double getMultiplier() {
         return multiplier;
     }
 
+    /**
+     * Updates the points shown on the scoreboard.
+     *
+     * @param n number of points awarded by the collected coin
+     */
     public void addPoints(int n) {
         scorePoints += n;
     }
 
+    /** {@return the total points earned in the current round} */
     public int getScorePoints() {
         return scorePoints;
     }
 
+    /** {@return whether the coin generator can spawn power-up coins} */
     public boolean isPowerUp() {
         return powerUp;
     }
 
+    /** {@return the base rate applied to the movement timeline} */
     public double getSpeed() {
         return speed;
     }
 
+    /** {@return whether the difficulty permits wrapping around the board edges} */
     public boolean isNoBorder() {
         return noBorder;
     }

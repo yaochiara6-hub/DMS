@@ -16,25 +16,56 @@ import javafx.stage.Stage;
 import java.awt.*;
 import java.util.Arrays;
 
+/** Draws the snake board and updates the level, score, and round result shown to the player. */
 public class GameView {
 
+    /** Canvas added to the game scene as the board. */
     public Canvas gridCanvas;
+
+    /** Drawing context for the board canvas, created in {@link #makeScene}. */
     public GraphicsContext gc;
 
+    /** Overlay shown when a collision ends the round. */
     public Label gameOverLabel;
+
+    /** Overlay shown when the player reaches the level's goal. */
     public Label gameWonLabel;
+
+    /** Displays points and, in Maze, coins collected toward the goal. */
     private Label scoreLabel;
+
+    /** Panel above the board containing the level goal and score. */
     private VBox hud;
+
+    /** Tracks whether the game over overlay is currently visible. */
     private boolean gameOverVis = false;
+
+    /** Tracks whether the victory overlay is currently visible. */
     private boolean gameWonVis = false;
 
+    /** Source of the level rules, board dimensions, and score. */
     private final Game game;
+
+    /** Board width in pixels at normal window size. */
     private final double boardWidth;
+
+    /** Board height in pixels at normal window size. */
     private final double boardHeight;
+
+    /** Scale factor for drawing grid cells and sprites at the current window size. */
     private double fullScale = 1;
+
+    /** Whether the canvas has already been expanded for full screen. */
     private boolean fullsize = false;
+
+    /** Turn sprite rotation in quarter turns, indexed by x and y, with zero for no recorded turn. */
     private final int[][] turnArray;
 
+    /**
+     * Creates a board view sized for the game model.
+     *
+     * @param game game model that supplies the board size, level, and score
+     */
     public GameView(Game game) {
         this.game = game;
         boardWidth = game.getWidth() * game.getMultiplier();
@@ -42,6 +73,13 @@ public class GameView {
         turnArray = new int[game.getWidth()][game.getHeight()];
     }
 
+    /**
+     * Creates the canvas, overlays, and score panel, then draws the starting board.
+     *
+     * @param snek snake to draw at its starting position
+     * @param coin first coin to display
+     * @param obstacle starting obstacle layout for the selected level
+     */
     public void makeScene(Snake snek, Coin coin, Obstacle obstacle) {
         gridCanvas = new Canvas(boardWidth, boardHeight);
         gc = gridCanvas.getGraphicsContext2D();
@@ -70,10 +108,20 @@ public class GameView {
         hud.getStylesheets().add(css);
     }
 
+    /** {@return the level goal and score panel created by {@link #makeScene}} */
     VBox getHud() {
         return hud;
     }
 
+    /**
+     * Switches the game window between full screen and normal size, then redraws the board.
+     *
+     * @param fullScreen whether to enter full screen
+     * @param primaryStage window displaying the game
+     * @param obstacle obstacle layout to redraw
+     * @param snek snake to redraw
+     * @param coin current coin to redraw
+     */
     public void scaleToFullscreen(boolean fullScreen, Stage primaryStage, Obstacle obstacle, Snake snek, Coin coin) {
         primaryStage.setFullScreen(fullScreen);
 
@@ -97,6 +145,13 @@ public class GameView {
         drawGrid(coin, snek, obstacle);
     }
 
+    /**
+     * Clears and repaints the board with the current coin, snake, and obstacles.
+     *
+     * @param coin current coin and its grid position
+     * @param snek snake and its current head and body positions
+     * @param obstacle obstacle cells to draw
+     */
     public void drawGrid(Coin coin, Snake snek, Obstacle obstacle) {
         gc.setFill(game.getColor());
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
@@ -120,6 +175,11 @@ public class GameView {
         }
     }
 
+    /**
+     * Rotates the head sprite to face the direction of movement and draws it at the head cell.
+     *
+     * @param snek snake that supplies the head position, sprite, and direction
+     */
     private void drawHead(Snake snek) {
         snek.getImageViewHead().setRotate(snek.getSnakeDir());
         SnapshotParameters params = new SnapshotParameters();
@@ -130,6 +190,13 @@ public class GameView {
         gc.drawImage(rotatedImage, head.x * cellSize, head.y * cellSize, cellSize, cellSize);
     }
 
+    /**
+     * Draws a body cell using the tail, corner, or straight sprite and clears the turn at the tail.
+     *
+     * @param snek snake that supplies the segment positions and sprites
+     * @param point position of the segment on the grid
+     * @param index segment index, starting with zero at the tail
+     */
     private void drawBody(Snake snek, Point point, int index) {
         Image rotatedImage;
         if (snek.getBody().size() <= 1) {
@@ -172,6 +239,13 @@ public class GameView {
         gc.drawImage(rotatedImage, point.x * cellSize, point.y * cellSize, cellSize, cellSize);
     }
 
+    /**
+     * Records the corner orientation at the current head cell for later body rendering.
+     *
+     * @param snek snake whose head cell is turning
+     * @param previous direction before the turn
+     * @param next direction after the turn
+     */
     public void turnDir(Snake snek, KeyCode previous, KeyCode next) {
         if ((previous == KeyCode.LEFT && next == KeyCode.UP) || (previous == KeyCode.DOWN && next == KeyCode.RIGHT)) {
             turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 2;
@@ -184,12 +258,18 @@ public class GameView {
         } else turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 0;
     }
 
+    /** Clears the recorded corner orientations when a round restarts. */
     void clearTurns() {
         for (int[] column : turnArray) {
             Arrays.fill(column, 0);
         }
     }
 
+    /**
+     * Updates the game over overlay to reflect whether the snake has collided.
+     *
+     * @param snek snake whose state determines overlay visibility
+     */
     public void gameOver(Snake snek) {
         if (snek.getDead() && !gameOverVis) {
             gameOverVis = true;
@@ -200,6 +280,7 @@ public class GameView {
         }
     }
 
+    /** Updates the victory overlay to reflect whether the level goal has been reached. */
     public void gameWon() {
         if (game.gameWon() && !gameWonVis) {
             gameWonVis = true;
@@ -210,6 +291,7 @@ public class GameView {
         }
     }
 
+    /** Refreshes the points display and includes coin progress for a level with a fixed goal. */
     public void updateScoreLabel() {
         String score = "Score: " + game.getScorePoints();
         if (game.getLevel().hasFixedCoinGoal()) {

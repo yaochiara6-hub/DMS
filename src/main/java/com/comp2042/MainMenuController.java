@@ -8,19 +8,28 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
+/** Handles level selection and opens a new round from the JavaFX main menu. */
 public class MainMenuController {
 
+    /** Selector for the available levels, injected by the FXML loader. */
     @FXML
     private ChoiceBox<Level> levelChoice;
 
+    /** Manages the menu and game windows for this application. */
     private final ViewManager viewManager = Main.getViewManager();
 
+    /** Creates the controller instance used by the FXML loader. */
+    public MainMenuController() {
+    }
+
+    /** Populates the level selector after FXML injection and selects Classic by default. */
     @FXML
     private void initialize() {
         levelChoice.getItems().setAll(Level.values());
         levelChoice.setValue(Level.CLASSIC);
     }
 
+    /** Opens a game window for the selected level and closes the main menu. */
     @FXML
     public void handleStart() {
         viewManager.initGameStage();
@@ -31,6 +40,13 @@ public class MainMenuController {
         gameStage.show();
     }
 
+    /**
+     * Initializes a round, lays out its board and score panel, and connects the keyboard controls.
+     *
+     * @param gameStage window that displays the game and stops its animation when hidden
+     * @param level selected level that supplies the starting layout and goal
+     * @return assembled scene for the new round
+     */
     private Scene createGameScene(Stage gameStage, Level level) {
         Game game = new Game(level);
         Obstacle obstacle = new Obstacle(game.getWidth(), game.getHeight());
@@ -51,6 +67,7 @@ public class MainMenuController {
         return gameScene;
     }
 
+    /** {@return the manager for the main menu and game windows} */
     public ViewManager getViewManager() {
         return viewManager;
     }

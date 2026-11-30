@@ -13,27 +13,64 @@ import javafx.util.Duration;
 import java.io.File;
 import java.util.Random;
 
+/**
+ * Runs one game session. Translates keyboard input into movement, applies
+ * coin effects, and refreshes the board and score after each tick.
+ */
 public class GameController {
-    enum PowerUpKind { GOLD, RAINBOW, BLUE, SILVER, NORMAL }
+    /** The coin types available to the spawn logic. */
+    enum PowerUpKind {
+        /** Awards the gold coin's higher point value. */
+        GOLD,
+        /** Temporarily increases the movement rate. */
+        RAINBOW,
+        /** Allows the snake to wrap around the board edges. */
+        BLUE,
+        /** Creates obstacles when collected in Classic. */
+        SILVER,
+        /** The standard red coin with no special effect. */
+        NORMAL
+    }
 
+    /** Snake for the current attempt, replaced on restart. */
     private Snake snek;
+    /** Collectible currently on the board. */
     private Coin coin;
+    /** Renders the board and the round status. */
     private final GameView gameView;
+    /** Holds the selected level, score, and win condition. */
     private final Game game;
+    /** Window for this game session. */
     private final Stage stage;
+    /** Classpath location of the coin collection sound asset. */
     private String coinSoundPath = "resources/views/res/coinSound.wav";
+    /** Walls occupied by the current level or added by a silver coin. */
     private final Obstacle obstacle;
 
+    /** Direction to apply on the next movement tick. */
     private KeyCode direction = KeyCode.LEFT;
+    /** Records whether a turn has already been accepted for this tick. */
     private boolean keyPressed = false;
 
+    /** Factor used by the legacy console bonus calculation. */
     private int legacyScoreMultiplier = 2;
 
+    /** Prints the legacy bonus calculation without changing the score. */
     private void calculateBonusScore() {
         int bonus = game.getScorePoints() * legacyScoreMultiplier;
         System.out.println("Bonus score: " + bonus);
     }
 
+    /**
+     * Creates a session controller and sets up its movement timer.
+     *
+     * @param snek snake placed at the starting position
+     * @param coin first collectible for the round
+     * @param game rules and score for the selected level
+     * @param gameView renderer for the board and status labels
+     * @param obstacle walls used for rendering and collision checks
+     * @param stage window that owns the game scene
+     */
     public GameController(Snake snek, Coin coin, Game game, GameView gameView, Obstacle obstacle, Stage stage) {
         this.snek = snek;
         this.coin = coin;
@@ -46,8 +83,15 @@ public class GameController {
         animation.setRate(game.getSpeed());
     }
 
+    /** Runs one movement tick per key frame at the current game rate. */
     private final Timeline animation = new Timeline(new KeyFrame(Duration.seconds(1), event -> advanceRound()));
 
+    /**
+     * Advances a running round by one cell, handles any coin collected, and
+     * updates the display. A collision or victory stops the timer.
+     *
+     * @throws IllegalStateException if a non-arrow direction reaches the movement logic
+     */
     private void advanceRound() {
         if (snek.getDead() || game.gameWon()) {
             return;
@@ -79,6 +123,12 @@ public class GameController {
         gameView.updateScoreLabel();
     }
 
+    /**
+     * Handles gameplay keyboard input, including turns, pause, restart,
+     * fullscreen changes, and the return to the main menu.
+     *
+     * @param event key press dispatched by the game scene
+     */
     public void handle(KeyEvent event) {
         KeyCode pressed = event.getCode();
         if (pressed.isArrowKey()) {
@@ -121,6 +171,14 @@ public class GameController {
         }
     }
 
+    /**
+     * Checks whether an arrow key continues the current direction or turns
+     * the snake without immediately reversing it.
+     *
+     * @param current current movement direction
+     * @param next proposed direction key
+     * @return whether the proposed key is an allowed direction
+     */
     static boolean isValidDirection(KeyCode current, KeyCode next) {
         if (next == null || !next.isArrowKey()) {
             return false;
@@ -131,10 +189,15 @@ public class GameController {
                 || (current == KeyCode.DOWN && next == KeyCode.UP));
     }
 
+    /** Stops movement when the round ends or its window closes. */
     void stopAnimation() {
         animation.stop();
     }
 
+    /**
+     * Restarts the selected level with its original walls, starting speed,
+     * a fresh snake and coin, and zero score and collected coins.
+     */
     private void reset() {
         stopAnimation();
         animation.setRate(game.getSpeed());
@@ -154,6 +217,10 @@ public class GameController {
         gameView.drawGrid(coin, snek, obstacle);
     }
 
+    /**
+     * Clears the previous coin's speed and border effects, applies the
+     * collected coin's effect, and adds its points to the score.
+     */
     private void powerCoin() {
         animation.setRate(game.getSpeed());
         snek.ignoreBorders(false);
@@ -170,6 +237,10 @@ public class GameController {
         game.addPoints(coin.getPoints());
     }
 
+    /**
+     * Places another collectible in a free cell. Only Classic can spawn a
+     * silver coin, and only while its obstacle list is empty.
+     */
     private void newCoin() {
         if (game.isPowerUp()) {
             Random rnd = new Random();
@@ -187,6 +258,13 @@ public class GameController {
         }
     }
 
+    /**
+     * Maps a random roll to a coin type.
+     *
+     * @param roll random value from 0 through 11
+     * @param canSpawnSilver whether the current level and walls permit a silver coin
+     * @return the selected coin type, or the standard coin for an unassigned roll
+     */
     static PowerUpKind powerUpForRoll(int roll, boolean canSpawnSilver) {
         return switch (roll) {
             case 1 -> PowerUpKind.GOLD;
