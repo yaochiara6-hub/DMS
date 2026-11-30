@@ -64,3 +64,17 @@
     -fx-font-family: "SF Pixelate";
     -fx-font-size: 20;
 }
+
+#levelSelectorLabel, .choice-box .label {
+    -fx-font-size: 17;
+}
+
+#gameHud {
+    -fx-background-color: #e9f4e6;
+    -fx-padding: 8 12;
+}
+
+#levelGoalLabel {
+    -fx-font-size: 17;
+    -fx-text-fill: #234632;
+}

@@ -6,11 +6,20 @@ import java.util.List;
 
 /** Finds unoccupied cells on the game's rectangular grid. */
 final class GridPositionPicker {
+    /** Prevents instantiation of this utility class. */
     private GridPositionPicker() {
     }
 
     /**
-     * Returns every in-bounds cell that is not occupied by the snake, an obstacle, or a coin.
+     * Lists the unoccupied cells of a rectangular board in row order.
+     *
+     * @param width number of columns in the board
+     * @param height number of rows in the board
+     * @param head the snake's head position, or {@code null} if absent
+     * @param body positions occupied by the snake's body
+     * @param obstacles positions occupied by obstacles
+     * @param coin an existing coin position to exclude, or {@code null} if absent
+     * @return the free cells, or an empty list if the board has no free cells or a nonpositive dimension
      */
     static List<Point> availablePositions(int width, int height, Point head,
                                           List<Point> body, List<Point> obstacles, Point coin) {
