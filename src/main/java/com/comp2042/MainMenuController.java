@@ -1,63 +1,58 @@
 package com.comp2042;
 
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.Scene;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 public class MainMenuController {
 
-    private static final int X_VALUE = 20;
-    private static final int Y_VALUE = 20;
-    private static final boolean POWER_UP = true;
-    private static final char DIFFICULTY = 'N';
+    @FXML
+    private ChoiceBox<Level> levelChoice;
 
-    private Scene gameScene;
+    private final ViewManager viewManager = Main.getViewManager();
 
-    private ViewManager viewManager = Main.getViewManager();
+    @FXML
+    private void initialize() {
+        levelChoice.getItems().setAll(Level.values());
+        levelChoice.setValue(Level.CLASSIC);
+    }
 
+    @FXML
     public void handleStart() {
         viewManager.initGameStage();
 
         Stage gameStage = viewManager.getGameStage();
-        launchSnake(gameStage);
-        gameStage.setScene(gameScene);
+        gameStage.setScene(createGameScene(gameStage, levelChoice.getValue()));
         viewManager.getPrimaryStage().close();
         gameStage.show();
     }
 
-    private void launchSnake(Stage gameStage) {
-        Game game = new Game(X_VALUE, Y_VALUE, POWER_UP, DIFFICULTY);
+    private Scene createGameScene(Stage gameStage, Level level) {
+        Game game = new Game(level);
         Obstacle obstacle = new Obstacle(game.getWidth(), game.getHeight());
+        obstacle.reset(level);
         Snake snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
         Coin coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
 
         GameView gameView = new GameView(game);
         GameController controller = new GameController(snek, coin, game, gameView, obstacle, gameStage);
 
-        StackPane gamePane = new StackPane();
-        gameScene = new Scene(gamePane, game.getWidth() * game.getMultiplier(), game.getHeight() * game.getMultiplier());
-
-        gameScene.setOnKeyPressed(controller::handle);
-
-        gameView.makeScene(gameScene, snek, coin);
-        gamePane.getChildren().addAll(gameView.gridCanvas, gameView.gameOverLabel, gameView.gameWonLabel, gameView.scoreLabel);
-        gamePane.setPadding(new Insets(20));
-        gamePane.setAlignment(gameView.gameOverLabel, Pos.TOP_CENTER);
-        gamePane.setAlignment(gameView.gameWonLabel, Pos.TOP_CENTER);
-        gamePane.setAlignment(gameView.scoreLabel, Pos.BOTTOM_CENTER);
+        gameView.makeScene(snek, coin, obstacle);
+        StackPane board = new StackPane(gameView.gridCanvas, gameView.gameOverLabel, gameView.gameWonLabel);
+        BorderPane gamePane = new BorderPane(board);
+        gamePane.setTop(gameView.getHud());
+        Scene gameScene = new Scene(gamePane);
+        gameScene.addEventFilter(KeyEvent.KEY_PRESSED, controller::handle);
+        gameStage.setOnHidden(event -> controller.stopAnimation());
+        return gameScene;
     }
 
     public ViewManager getViewManager() {
         return viewManager;
     }
 
-    public static int getxValue() {
-        return X_VALUE;
-    }
-
-    public static int getyValue() {
-        return Y_VALUE;
-    }
 }

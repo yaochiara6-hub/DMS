@@ -1,18 +1,20 @@
 package com.comp2042;
 
-import javafx.scene.Scene;
+import javafx.geometry.Pos;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 import java.awt.*;
+import java.util.Arrays;
 
 public class GameView {
 
@@ -21,28 +23,29 @@ public class GameView {
 
     public Label gameOverLabel;
     public Label gameWonLabel;
-    public Label scoreLabel;
+    private Label scoreLabel;
+    private VBox hud;
     private boolean gameOverVis = false;
     private boolean gameWonVis = false;
 
-    private Game game;
-    private double initX;
-    private double initY;
+    private final Game game;
+    private final double boardWidth;
+    private final double boardHeight;
     private double fullScale = 1;
     private boolean fullsize = false;
-    private int[][] turnArray = new int[MainMenuController.getxValue()][MainMenuController.getyValue()];
+    private final int[][] turnArray;
 
     public GameView(Game game) {
         this.game = game;
+        boardWidth = game.getWidth() * game.getMultiplier();
+        boardHeight = game.getHeight() * game.getMultiplier();
+        turnArray = new int[game.getWidth()][game.getHeight()];
     }
 
-    public void makeScene(Scene scene, Snake snek, Coin coin) {
-        Scene gameScene = scene;
-        gridCanvas = new Canvas(gameScene.getWidth(), gameScene.getHeight());
-        initX = scene.getWidth();
-        initY = scene.getHeight();
+    public void makeScene(Snake snek, Coin coin, Obstacle obstacle) {
+        gridCanvas = new Canvas(boardWidth, boardHeight);
         gc = gridCanvas.getGraphicsContext2D();
-        drawGrid(coin, snek, gc);
+        drawGrid(coin, snek, obstacle);
 
         gameOverLabel = new Label("GAME OVER");
         gameOverLabel.setId("gameOverLabel");
@@ -55,45 +58,53 @@ public class GameView {
         gameWonLabel.getStylesheets().add(css);
         gameWonLabel.setVisible(false);
 
-        scoreLabel = new Label("Score: " + game.getScorePoints());
+        Label levelGoalLabel = new Label(game.getLevel() + "  |  Goal: " + game.getLevel().goalText());
+        levelGoalLabel.setId("levelGoalLabel");
+        scoreLabel = new Label();
         scoreLabel.setId("scoreLabel");
-        scoreLabel.getStylesheets().add(css);
-        scoreLabel.setFont(new Font("Arial", 20));
-        scoreLabel.setVisible(true);
+        updateScoreLabel();
+
+        hud = new VBox(4, levelGoalLabel, scoreLabel);
+        hud.setId("gameHud");
+        hud.setAlignment(Pos.CENTER);
+        hud.getStylesheets().add(css);
+    }
+
+    VBox getHud() {
+        return hud;
     }
 
     public void scaleToFullscreen(boolean fullScreen, Stage primaryStage, Obstacle obstacle, Snake snek, Coin coin) {
         primaryStage.setFullScreen(fullScreen);
 
-        double xScaling = Screen.getPrimary().getVisualBounds().getHeight() / initY;
-        double yScaling = Screen.getPrimary().getVisualBounds().getWidth() / initX;
-
         if (fullScreen && !fullsize) {
-            if (xScaling < yScaling) {
-                fullScale = xScaling;
-            } else {
-                fullScale = yScaling;
-            }
-            gridCanvas.setWidth(gridCanvas.getWidth() * fullScale);
-            gridCanvas.setHeight(gridCanvas.getHeight() * fullScale);
+            var bounds = Screen.getPrimary().getBounds();
+            double widthScale = bounds.getWidth() / boardWidth;
+            double heightScale = (bounds.getHeight() - hud.getHeight()) / boardHeight;
+            fullScale = Math.min(widthScale, heightScale);
+            gridCanvas.setWidth(boardWidth * fullScale);
+            gridCanvas.setHeight(boardHeight * fullScale);
             fullsize = true;
         } else if (!fullScreen) {
             fullScale = 1;
-            gridCanvas.setWidth(initX);
-            gridCanvas.setHeight(initY);
+            gridCanvas.setWidth(boardWidth);
+            gridCanvas.setHeight(boardHeight);
             fullsize = false;
         }
 
         gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
         gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
-        drawGrid(coin, snek, obstacle, gc, false, 0);
+        drawGrid(coin, snek, obstacle);
     }
 
-    public void drawGrid(Coin coin, Snake snek, Obstacle obstacle, GraphicsContext gc, boolean a, int b) {
+    public void drawGrid(Coin coin, Snake snek, Obstacle obstacle) {
         gc.setFill(game.getColor());
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
 
-        gc.drawImage(coin.getImage(), (coin.getPos().x * game.getMultiplier()) * fullScale, (coin.getPos().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale - 3 * fullScale, game.getMultiplier() * fullScale - 3 * fullScale);
+        double cellSize = game.getMultiplier() * fullScale;
+        Point coinPosition = coin.getPos();
+        double coinSize = cellSize - 3 * fullScale;
+        gc.drawImage(coin.getImage(), coinPosition.x * cellSize, coinPosition.y * cellSize, coinSize, coinSize);
 
         int bodyIndex = 0;
         for (Point point : snek.getBody()) {
@@ -105,23 +116,8 @@ public class GameView {
 
         gc.setFill(obstacle.getColor());
         for (Point point : obstacle.getObstacles()) {
-            gc.fillRect(point.x * game.getMultiplier() * fullScale, point.y * game.getMultiplier() * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
+            gc.fillRect(point.x * cellSize, point.y * cellSize, cellSize, cellSize);
         }
-    }
-
-    private void drawGrid(Coin coin, Snake snek, GraphicsContext gc) {
-        gc.setFill(game.getColor());
-        gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
-
-        gc.drawImage(coin.getImage(), (coin.getPos().x * game.getMultiplier()) * fullScale, (coin.getPos().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale - 3 * fullScale, game.getMultiplier() * fullScale - 3 * fullScale);
-
-        int bodyIndex = 0;
-        for (Point point : snek.getBody()) {
-            drawBody(snek, point, bodyIndex);
-            bodyIndex++;
-        }
-
-        drawHead(snek);
     }
 
     private void drawHead(Snake snek) {
@@ -129,7 +125,9 @@ public class GameView {
         SnapshotParameters params = new SnapshotParameters();
         params.setFill(Color.TRANSPARENT);
         Image rotatedImage = snek.getImageViewHead().snapshot(params, null);
-        gc.drawImage(rotatedImage, (snek.getHead().x * game.getMultiplier()) * fullScale, (snek.getHead().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale * fullScale, game.getMultiplier() * fullScale * fullScale);
+        Point head = snek.getHead();
+        double cellSize = game.getMultiplier() * fullScale;
+        gc.drawImage(rotatedImage, head.x * cellSize, head.y * cellSize, cellSize, cellSize);
     }
 
     private void drawBody(Snake snek, Point point, int index) {
@@ -170,19 +168,26 @@ public class GameView {
             turnArray[(int) snek.getBody().get(0).getX()][(int) snek.getBody().get(0).getY()] = 0;
         }
 
-        gc.drawImage(rotatedImage, (point.x * game.getMultiplier()) * fullScale, (point.y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale * fullScale, game.getMultiplier() * fullScale * fullScale);
+        double cellSize = game.getMultiplier() * fullScale;
+        gc.drawImage(rotatedImage, point.x * cellSize, point.y * cellSize, cellSize, cellSize);
     }
 
-    public void turnDir(Snake snek) {
-        if ((GameController.lastKey == KeyCode.LEFT && GameController.key == KeyCode.UP) || (GameController.lastKey == KeyCode.DOWN && GameController.key == KeyCode.RIGHT)) {
+    public void turnDir(Snake snek, KeyCode previous, KeyCode next) {
+        if ((previous == KeyCode.LEFT && next == KeyCode.UP) || (previous == KeyCode.DOWN && next == KeyCode.RIGHT)) {
             turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 2;
-        } else if ((GameController.lastKey == KeyCode.LEFT && GameController.key == KeyCode.DOWN) || (GameController.lastKey == KeyCode.UP && GameController.key == KeyCode.RIGHT)) {
+        } else if ((previous == KeyCode.LEFT && next == KeyCode.DOWN) || (previous == KeyCode.UP && next == KeyCode.RIGHT)) {
             turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 3;
-        } else if ((GameController.lastKey == KeyCode.RIGHT && GameController.key == KeyCode.UP) || (GameController.lastKey == KeyCode.DOWN && GameController.key == KeyCode.LEFT)) {
+        } else if ((previous == KeyCode.RIGHT && next == KeyCode.UP) || (previous == KeyCode.DOWN && next == KeyCode.LEFT)) {
             turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 1;
-        } else if ((GameController.lastKey == KeyCode.UP && GameController.key == KeyCode.LEFT) || (GameController.lastKey == KeyCode.RIGHT && GameController.key == KeyCode.DOWN)) {
+        } else if ((previous == KeyCode.UP && next == KeyCode.LEFT) || (previous == KeyCode.RIGHT && next == KeyCode.DOWN)) {
             turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 4;
         } else turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 0;
+    }
+
+    void clearTurns() {
+        for (int[] column : turnArray) {
+            Arrays.fill(column, 0);
+        }
     }
 
     public void gameOver(Snake snek) {
@@ -206,7 +211,11 @@ public class GameView {
     }
 
     public void updateScoreLabel() {
-        scoreLabel.setText("Score: " + game.getScorePoints());
+        String score = "Score: " + game.getScorePoints();
+        if (game.getLevel().hasFixedCoinGoal()) {
+            score += "    Coins: " + game.getCoinsCollected() + "/" + game.getCoinGoal();
+        }
+        scoreLabel.setText(score);
     }
 
 }

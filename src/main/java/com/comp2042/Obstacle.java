@@ -41,7 +41,8 @@ public class Obstacle {
         return obstacles;
     }
 
-    public void reset() {
+    void reset(Level level) {
         obstacles.clear();
+        obstacles.addAll(level.startingObstacles());
     }
 }

@@ -3,11 +3,15 @@ package com.comp2042;
 import javafx.scene.paint.Color;
 
 public class Game {
+    private static final int STANDARD_BOARD_SIZE = 20;
+
     private Color color = Color.web("feffe4");
     private int width;
     private int height;
-    private int score;
-    private int maxScore;
+    private int coinsCollected;
+    private int coinGoal;
+    private final Level level;
+    private final int initialCoinGoal;
     private double multiplier;
     private int scorePoints;
     private double speed;
@@ -15,6 +19,14 @@ public class Game {
     private boolean noBorder;
 
     public Game(int x, int y, boolean powerUp, char difficulty) {
+        this(x, y, powerUp, difficulty, Level.CLASSIC);
+    }
+
+    Game(Level level) {
+        this(STANDARD_BOARD_SIZE, STANDARD_BOARD_SIZE, true, 'N', level);
+    }
+
+    private Game(int x, int y, boolean powerUp, char difficulty, Level level) {
         if (difficulty == 'E') {
             speed = 8.5;
             noBorder = true;
@@ -28,8 +40,9 @@ public class Game {
         this.powerUp = powerUp;
         width = x;
         height = y;
-        maxScore = x * y - 2;
-        this.powerUp = powerUp;
+        this.level = level;
+        initialCoinGoal = level.initialCoinGoal(x * y - 2);
+        coinGoal = initialCoinGoal;
         if (height > 50) {
             multiplier = 10;
         } else {
@@ -38,15 +51,17 @@ public class Game {
     }
 
     public boolean gameWon() {
-        return score >= maxScore;
+        return coinsCollected >= coinGoal;
     }
 
     public void incScore() {
-        score++;
+        coinsCollected++;
     }
 
     public void decMaxScore(int num) {
-        this.maxScore -= num;
+        if (!level.hasFixedCoinGoal()) {
+            coinGoal -= num;
+        }
     }
 
     public int getWidth() {
@@ -58,8 +73,21 @@ public class Game {
     }
 
     public void resetScore() {
-        score = 0;
+        coinsCollected = 0;
         scorePoints = 0;
+        coinGoal = initialCoinGoal;
+    }
+
+    Level getLevel() {
+        return level;
+    }
+
+    int getCoinsCollected() {
+        return coinsCollected;
+    }
+
+    int getCoinGoal() {
+        return coinGoal;
     }
 
     public Color getColor() {
