@@ -5,6 +5,7 @@ A JavaFX Snake game maintained and extended for the COMP2042 Software Maintenanc
 ## GitHub
 
 - [Personal coursework repository](https://github.com/yaochiara6-hub/DMS)
+- [Version 1.3 movement refactor](https://github.com/yaochiara6-hub/DMS/tree/refactor/snake-movement)
 - [Version 1.2 branch](https://github.com/yaochiara6-hub/DMS/tree/version-1.2)
 - [Original course starter repository](https://github.com/kooitt/CW2026)
 
@@ -12,10 +13,10 @@ A JavaFX Snake game maintained and extended for the COMP2042 Software Maintenanc
 
 The project was built and run on Windows with **JDK 25**. You can check your Java installation with `java -version`. The Maven Wrapper downloads Maven and the project dependencies on its first run.
 
-1. In GitHub Desktop, select the **version-1.2** branch and open a terminal in the project folder. For a fresh checkout from PowerShell, use:
+1. In GitHub Desktop, select the **refactor/snake-movement** branch for version 1.3 and open a terminal in the project folder. For a fresh checkout from PowerShell, use:
 
    ~~~powershell
-   git clone --branch version-1.2 https://github.com/yaochiara6-hub/DMS.git
+   git clone --branch refactor/snake-movement https://github.com/yaochiara6-hub/DMS.git
    cd DMS
    ~~~
 
@@ -68,13 +69,23 @@ Tests: .\mvnw.cmd -B test (6 passed)
 
 *The black squares in Classic show the obstacles added by the silver coin. The blue coin is the pickup currently on the board.*
 
+### Version 1.3 — Snake movement refactor
+
+- Replaced four repeated movement paths with one step that calculates the destination, handles wrapping, checks collisions, and updates the snake after a valid move.
+- Moved the sprites into `GameView` so `Snake` can be tested without starting JavaFX. The view draws turns from neighboring cells, and `GameController` translates arrow keys and applies coin effects.
+- Checked collisions at the destination after an edge wrap. Rejected moves preserve the last valid head and body positions.
+- Allowed moves into a tail cell when the tail is leaving it. A collected coin retains the tail and grows the snake by one segment.
+- Added deterministic JUnit coverage for movement, collision, and growth.
+
 ## Implemented and working properly
 
-Version 1.2 passed **10 JUnit tests**. The suite covers direction changes, power-up selection, grid placement, scoring, and the level rules. Run it from the project folder:
+The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:
 
 ~~~powershell
 .\mvnw.cmd -B test
 ~~~
+
+Version 1.3 passed **20 JUnit tests**, including 10 new movement tests. Automated JavaFX checks opened both levels, verified a Maze wall collision, and exercised Maze victory after 10 controlled pickups followed by a Tab reset.
 
 | Manual check on version 1.2 | Observed result |
 | --- | --- |
@@ -88,7 +99,7 @@ No issues were observed in the checks above. The Classic manual check covered no
 
 ## Features not implemented
 
-The 1.2 scope is two independently playable levels. Players switch levels from the start menu. Automatic progression between levels is outside this version's scope.
+The game has two independently playable levels. Players switch levels from the start menu. Automatic progression between levels is outside the project scope.
 
 ## New Java classes
 
@@ -98,6 +109,8 @@ The 1.2 scope is two independently playable levels. Players switch levels from t
 | 1.0, carried into 1.1 | [GameRulesTest.java](src/test/java/com/comp2042/GameRulesTest.java) and [GridPositionPickerTest.java](src/test/java/com/comp2042/GridPositionPickerTest.java) | Cover controls, power-up selection, scoring, and available cells. |
 | 1.2 | [Level.java](src/main/java/com/comp2042/Level.java) | Defines each level's name, coin goal, and starting walls. |
 | 1.2 | [LevelTest.java](src/test/java/com/comp2042/LevelTest.java) | Covers level goals, reset behavior, and maze connectivity. |
+| 1.3 | [Direction.java](src/main/java/com/comp2042/Direction.java) | Defines the four board directions, their coordinate offsets, and which directions are opposite. |
+| 1.3 | [SnakeMovementTest.java](src/test/java/com/comp2042/SnakeMovementTest.java) | Exercises movement and collisions using deterministic board positions. |
 
 ## Modified Java classes
 
@@ -106,11 +119,13 @@ The 1.2 scope is two independently playable levels. Players switch levels from t
 | [Coin.java](src/main/java/com/comp2042/Coin.java) | Chooses from available cells to avoid overlapping the snake or an obstacle and to prevent an endless search for a free cell. |
 | [Obstacle.java](src/main/java/com/comp2042/Obstacle.java) | Keeps obstacle positions in bounds and unique. Restores the selected level's starting walls on reset. |
 | [Game.java](src/main/java/com/comp2042/Game.java) | Accounts for obstacles in Classic's win target, sets a fixed target for Maze, and restores the starting target on restart. |
-| [GameController.java](src/main/java/com/comp2042/GameController.java) | Corrects direction checks and power-up selection, stops movement at the end of a round, and restores the selected level on Tab. |
-| [MainMenuController.java](src/main/java/com/comp2042/MainMenuController.java) | Reads the selected level and initializes its walls before spawning the first coin. |
-| [GameView.java](src/main/java/com/comp2042/GameView.java) | Draws the starting walls immediately and displays the level, its goal, and Maze coin progress. |
+| [Snake.java](src/main/java/com/comp2042/Snake.java) | Calculates each move, checks the destination, and updates the head and body together. Keeps movement independent of the JavaFX renderer. |
+| [GameController.java](src/main/java/com/comp2042/GameController.java) | Filters direction changes, ticks the movement model, applies coin effects and scoring, and restores the selected level on Tab. |
+| [MainMenuController.java](src/main/java/com/comp2042/MainMenuController.java) | Reads the selected level, initializes its walls, and creates the standalone movement model before spawning the first coin. |
+| [GameView.java](src/main/java/com/comp2042/GameView.java) | Owns the snake sprites, draws the board, and displays the level, its goal, and Maze coin progress. |
 
 ## Unexpected problems
 
 - The original Maven Wrapper URL pointed to a missing distribution. Updating it to a specific Maven release made compilation and testing possible.
 - The old restart order created a coin before clearing the previous round's obstacles. Version 1.2 restores the selected level's layout before placing the snake and first coin, so Maze begins with the same walls after Tab.
+- The old movement code checked obstacles before wrapping. Version 1.3 finds the actual landing cell first, including when the blue coin enables wrapping.
