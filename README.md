@@ -64,6 +64,10 @@ Tests: .\mvnw.cmd -B test (6 passed)
 
 *Maze victory after collecting the tenth coin.*
 
+![Classic board at 105 points with black obstacles and a blue coin](docs/images/silver-coin-obstacles.png)
+
+*The black squares in Classic show the obstacles added by the silver coin. The blue coin is the pickup currently on the board.*
+
 ## Implemented and working properly
 
 Version 1.2 passed **10 JUnit tests**. The suite covers direction changes, power-up selection, grid placement, scoring, and the level rules. Run it from the project folder:
