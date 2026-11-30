@@ -51,7 +51,7 @@ public class MainMenuController {
         Game game = new Game(level);
         Obstacle obstacle = new Obstacle(game.getWidth(), game.getHeight());
         obstacle.reset(level);
-        Snake snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
+        Snake snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder());
         Coin coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
 
         GameView gameView = new GameView(game);

@@ -6,15 +6,15 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
-import javafx.scene.input.KeyCode;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
-import java.awt.*;
-import java.util.Arrays;
+import java.awt.Point;
+import java.util.List;
 
 /** Draws the snake board and updates the level, score, and round result shown to the player. */
 public class GameView {
@@ -58,8 +58,16 @@ public class GameView {
     /** Whether the canvas has already been expanded for full screen. */
     private boolean fullsize = false;
 
-    /** Turn sprite rotation in quarter turns, indexed by x and y, with zero for no recorded turn. */
-    private final int[][] turnArray;
+    /** Sprite rotated to face the last successful direction. */
+    private final ImageView headSprite = new ImageView(new Image("resources/views/res/snakehead.png"));
+    /** Sprite for a straight body segment. */
+    private final ImageView bodySprite = new ImageView(new Image("resources/views/res/snakebody.png"));
+    /** Sprite for a segment where the snake turns. */
+    private final ImageView turnSprite = new ImageView(new Image("resources/views/res/snaketurnleft.png"));
+    /** Sprite that tapers away from the head. */
+    private final ImageView tailSprite = new ImageView(new Image("resources/views/res/snaketail.png"));
+    /** Keeps the background transparent when rotating sprites. */
+    private final SnapshotParameters spriteSnapshot = new SnapshotParameters();
 
     /**
      * Creates a board view sized for the game model.
@@ -70,7 +78,7 @@ public class GameView {
         this.game = game;
         boardWidth = game.getWidth() * game.getMultiplier();
         boardHeight = game.getHeight() * game.getMultiplier();
-        turnArray = new int[game.getWidth()][game.getHeight()];
+        spriteSnapshot.setFill(Color.TRANSPARENT);
     }
 
     /**
@@ -161,13 +169,12 @@ public class GameView {
         double coinSize = cellSize - 3 * fullScale;
         gc.drawImage(coin.getImage(), coinPosition.x * cellSize, coinPosition.y * cellSize, coinSize, coinSize);
 
-        int bodyIndex = 0;
-        for (Point point : snek.getBody()) {
-            drawBody(snek, point, bodyIndex);
-            bodyIndex++;
+        List<Point> body = snek.getBody();
+        Point head = snek.getHead();
+        for (int index = 0; index < body.size(); index++) {
+            drawBody(body, head, index, cellSize);
         }
-
-        drawHead(snek);
+        drawSprite(headSprite, head, rotation(snek.getDirection()), cellSize);
 
         gc.setFill(obstacle.getColor());
         for (Point point : obstacle.getObstacles()) {
@@ -176,93 +183,90 @@ public class GameView {
     }
 
     /**
-     * Rotates the head sprite to face the direction of movement and draws it at the head cell.
+     * Chooses the tail, corner, or straight sprite from the current body geometry.
      *
-     * @param snek snake that supplies the head position, sprite, and direction
+     * @param body body cells in tail-to-head order
+     * @param head current head cell
+     * @param index segment to draw
+     * @param cellSize grid cell size in pixels
      */
-    private void drawHead(Snake snek) {
-        snek.getImageViewHead().setRotate(snek.getSnakeDir());
-        SnapshotParameters params = new SnapshotParameters();
-        params.setFill(Color.TRANSPARENT);
-        Image rotatedImage = snek.getImageViewHead().snapshot(params, null);
-        Point head = snek.getHead();
-        double cellSize = game.getMultiplier() * fullScale;
-        gc.drawImage(rotatedImage, head.x * cellSize, head.y * cellSize, cellSize, cellSize);
-    }
+    private void drawBody(List<Point> body, Point head, int index, double cellSize) {
+        Point cell = body.get(index);
+        Point ahead = index + 1 < body.size() ? body.get(index + 1) : head;
+        Direction towardHead = neighborDirection(cell, ahead);
+        if (index == 0) {
+            drawSprite(tailSprite, cell, rotation(towardHead), cellSize);
+            return;
+        }
 
-    /**
-     * Draws a body cell using the tail, corner, or straight sprite and clears the turn at the tail.
-     *
-     * @param snek snake that supplies the segment positions and sprites
-     * @param point position of the segment on the grid
-     * @param index segment index, starting with zero at the tail
-     */
-    private void drawBody(Snake snek, Point point, int index) {
-        Image rotatedImage;
-        if (snek.getBody().size() <= 1) {
-            snek.getImageViewTail().setRotate(snek.getSnakeDir());
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snek.getImageViewTail().snapshot(params, null);
-        } else if (index == 0) {
-            int rotateTail;
-            if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() && snek.getBody().get(1).getY() == snek.getBody().get(0).getY() - 1) {
-                rotateTail = 0;
-            } else if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() && snek.getBody().get(1).getY() == snek.getBody().get(0).getY() + 1) {
-                rotateTail = 180;
-            } else if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() - 1 && snek.getBody().get(1).getY() == snek.getBody().get(0).getY()) {
-                rotateTail = 270;
-            } else {
-                rotateTail = 90;
-            }
-            snek.getImageViewTail().setRotate(rotateTail);
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snek.getImageViewTail().snapshot(params, null);
-        } else if (index > 0 && (turnArray[(int) snek.getBody().get(index).getX()][(int) snek.getBody().get(index).getY()] != 0)) {
-            snek.getImageViewTurn().setRotate(90 * turnArray[(int) snek.getBody().get(index).getX()][(int) snek.getBody().get(index).getY()]);
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snek.getImageViewTurn().snapshot(params, null);
+        Direction towardTail = neighborDirection(cell, body.get(index - 1));
+        if (towardTail.isOpposite(towardHead)) {
+            boolean horizontal = towardHead == Direction.RIGHT || towardHead == Direction.LEFT;
+            drawSprite(bodySprite, cell, horizontal ? 270 : 0, cellSize);
         } else {
-            snek.getImageViewBody().setRotate(snek.getBodyDir(index));
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snek.getImageViewBody().snapshot(params, null);
+            drawSprite(turnSprite, cell, cornerRotation(towardHead, towardTail), cellSize);
         }
-
-        if (turnArray[(int) snek.getBody().get(0).getX()][(int) snek.getBody().get(0).getY()] != 0) {
-            turnArray[(int) snek.getBody().get(0).getX()][(int) snek.getBody().get(0).getY()] = 0;
-        }
-
-        double cellSize = game.getMultiplier() * fullScale;
-        gc.drawImage(rotatedImage, point.x * cellSize, point.y * cellSize, cellSize, cellSize);
     }
 
     /**
-     * Records the corner orientation at the current head cell for later body rendering.
+     * Finds the direction between adjacent snake cells, including cells across a wrapped edge.
      *
-     * @param snek snake whose head cell is turning
-     * @param previous direction before the turn
-     * @param next direction after the turn
+     * @param from cell whose sprite is being oriented
+     * @param neighbor adjacent cell in the snake
+     * @return direction toward the neighbor, treating a wrap as one step
      */
-    public void turnDir(Snake snek, KeyCode previous, KeyCode next) {
-        if ((previous == KeyCode.LEFT && next == KeyCode.UP) || (previous == KeyCode.DOWN && next == KeyCode.RIGHT)) {
-            turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 2;
-        } else if ((previous == KeyCode.LEFT && next == KeyCode.DOWN) || (previous == KeyCode.UP && next == KeyCode.RIGHT)) {
-            turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 3;
-        } else if ((previous == KeyCode.RIGHT && next == KeyCode.UP) || (previous == KeyCode.DOWN && next == KeyCode.LEFT)) {
-            turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 1;
-        } else if ((previous == KeyCode.UP && next == KeyCode.LEFT) || (previous == KeyCode.RIGHT && next == KeyCode.DOWN)) {
-            turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 4;
-        } else turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 0;
+    private static Direction neighborDirection(Point from, Point neighbor) {
+        int dx = neighbor.x - from.x;
+        if (dx != 0) {
+            return dx == 1 || dx < -1 ? Direction.RIGHT : Direction.LEFT;
+        }
+        int dy = neighbor.y - from.y;
+        return dy == 1 || dy < -1 ? Direction.DOWN : Direction.UP;
     }
 
-    /** Clears the recorded corner orientations when a round restarts. */
-    void clearTurns() {
-        for (int[] column : turnArray) {
-            Arrays.fill(column, 0);
+    /**
+     * Converts a direction into the clockwise rotation of the head or tail sprite.
+     *
+     * @param direction direction the sprite must face
+     * @return clockwise rotation in degrees
+     */
+    private static int rotation(Direction direction) {
+        return switch (direction) {
+            case UP -> 0;
+            case RIGHT -> 90;
+            case DOWN -> 180;
+            case LEFT -> 270;
+        };
+    }
+
+    /**
+     * Finds the corner sprite rotation that connects two orthogonal neighbors.
+     *
+     * @param first direction toward one neighbor
+     * @param second direction toward the other neighbor
+     * @return clockwise rotation in degrees from the default down-and-left corner
+     */
+    private static int cornerRotation(Direction first, Direction second) {
+        boolean reachesUp = first == Direction.UP || second == Direction.UP;
+        boolean reachesLeft = first == Direction.LEFT || second == Direction.LEFT;
+        if (reachesUp) {
+            return reachesLeft ? 90 : 180;
         }
+        return reachesLeft ? 0 : 270;
+    }
+
+    /**
+     * Rotates a sprite and renders it in a board cell.
+     *
+     * @param sprite sprite to draw
+     * @param cell board coordinates
+     * @param rotation clockwise rotation in degrees
+     * @param cellSize width and height of a grid cell in pixels
+     */
+    private void drawSprite(ImageView sprite, Point cell, int rotation, double cellSize) {
+        sprite.setRotate(rotation);
+        Image rotated = sprite.snapshot(spriteSnapshot, null);
+        gc.drawImage(rotated, cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
     }
 
     /**

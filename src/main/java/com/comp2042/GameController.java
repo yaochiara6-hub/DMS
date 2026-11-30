@@ -89,23 +89,13 @@ public class GameController {
     /**
      * Advances a running round by one cell, handles any coin collected, and
      * updates the display. A collision or victory stops the timer.
-     *
-     * @throws IllegalStateException if a non-arrow direction reaches the movement logic
      */
     private void advanceRound() {
         if (snek.getDead() || game.gameWon()) {
             return;
         }
 
-        switch (direction) {
-            case LEFT -> snek.move('L');
-            case RIGHT -> snek.move('R');
-            case UP -> snek.move('U');
-            case DOWN -> snek.move('D');
-            default -> throw new IllegalStateException("Unexpected movement direction: " + direction);
-        }
-
-        if (!snek.getDead() && snek.ateCoin(coin)) {
+        if (snek.move(movementDirection(direction), coin.getPos(), obstacle.getObstacles())) {
             powerCoin();
             game.incScore();
             if (!game.gameWon()) {
@@ -134,7 +124,6 @@ public class GameController {
         if (pressed.isArrowKey()) {
             if (!snek.getDead() && !game.gameWon()) {
                 if (!keyPressed && pressed != direction && isValidDirection(direction, pressed)) {
-                    gameView.turnDir(snek, direction, pressed);
                     direction = pressed;
                     keyPressed = true;
                 }
@@ -180,13 +169,24 @@ public class GameController {
      * @return whether the proposed key is an allowed direction
      */
     static boolean isValidDirection(KeyCode current, KeyCode next) {
-        if (next == null || !next.isArrowKey()) {
-            return false;
-        }
-        return !((current == KeyCode.LEFT && next == KeyCode.RIGHT)
-                || (current == KeyCode.RIGHT && next == KeyCode.LEFT)
-                || (current == KeyCode.UP && next == KeyCode.DOWN)
-                || (current == KeyCode.DOWN && next == KeyCode.UP));
+        Direction nextDirection = movementDirection(next);
+        return nextDirection != null && !nextDirection.isOpposite(movementDirection(current));
+    }
+
+    /**
+     * Converts a JavaFX input key into a board direction.
+     *
+     * @param key key to translate, which may be {@code null}
+     * @return the corresponding direction, or {@code null} for a non-arrow key
+     */
+    private static Direction movementDirection(KeyCode key) {
+        return switch (key) {
+            case UP -> Direction.UP;
+            case DOWN -> Direction.DOWN;
+            case LEFT -> Direction.LEFT;
+            case RIGHT -> Direction.RIGHT;
+            case null, default -> null;
+        };
     }
 
     /** Stops movement when the round ends or its window closes. */
@@ -205,9 +205,8 @@ public class GameController {
         keyPressed = false;
         game.resetScore();
         obstacle.reset(game.getLevel());
-        gameView.clearTurns();
 
-        snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
+        snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder());
         coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
 
         gameView.gameWon();
