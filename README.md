@@ -95,7 +95,9 @@ Version 1.3 passed **20 JUnit tests**, including 10 new movement tests. Automate
 
 ## Implemented but not working properly
 
-No issues were observed in the checks above. The Classic manual check covered normal play up to 140 points. Its full-board win condition remains unverified by manual play.
+During a manual playtest of version 1.3, the player noticed a brief pause just before the snake collected a coin and a low frame rate during play. No frame rate measurement was recorded, and the cause remains unconfirmed.
+
+The earlier Classic manual check covered normal play up to 140 points. Its full-board win condition remains unverified by manual play.
 
 ## Features not implemented
 
