@@ -77,6 +77,11 @@ Tests: .\mvnw.cmd -B test (6 passed)
 - Allowed moves into a tail cell when the tail is leaving it. A collected coin retains the tail and grows the snake by one segment.
 - Added deterministic JUnit coverage for movement, collision, and growth.
 
+### Version 1.3.1 — Visible build version
+
+- Show the version in the window title and below the score in Classic and Maze, so test runs can be tied to the build being played.
+- Use the Maven project version as the source for both labels. Select `version-1.3.1` in GitHub Desktop and reopen the game to test this build.
+
 ## Implemented and working properly
 
 The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:

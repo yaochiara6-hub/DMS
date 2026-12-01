@@ -78,3 +78,8 @@
     -fx-font-size: 17;
     -fx-text-fill: #234632;
 }
+
+#buildVersionLabel {
+    -fx-font-size: 13;
+    -fx-text-fill: #395345;
+}
