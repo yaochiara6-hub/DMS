@@ -110,7 +110,9 @@ public class GameView {
         scoreLabel.setId("scoreLabel");
         updateScoreLabel();
 
-        hud = new VBox(4, levelGoalLabel, scoreLabel);
+        Label versionLabel = new Label(Main.versionLabel());
+        versionLabel.setId("buildVersionLabel");
+        hud = new VBox(4, levelGoalLabel, scoreLabel, versionLabel);
         hud.setId("gameHud");
         hud.setAlignment(Pos.CENTER);
         hud.getStylesheets().add(css);
