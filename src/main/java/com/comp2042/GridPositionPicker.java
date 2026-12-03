@@ -2,7 +2,9 @@ package com.comp2042;
 
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Finds unoccupied cells on the game's rectangular grid. */
 final class GridPositionPicker {
@@ -28,13 +30,15 @@ final class GridPositionPicker {
             return available;
         }
 
+        Set<Point> occupied = new HashSet<>(body);
+        occupied.addAll(obstacles);
+        occupied.add(head);
+        occupied.add(coin);
+
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 Point candidate = new Point(x, y);
-                if (!candidate.equals(head)
-                        && !body.contains(candidate)
-                        && !obstacles.contains(candidate)
-                        && !candidate.equals(coin)) {
+                if (!occupied.contains(candidate)) {
                     available.add(candidate);
                 }
             }
