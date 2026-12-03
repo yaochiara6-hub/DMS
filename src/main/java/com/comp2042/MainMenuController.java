@@ -62,6 +62,7 @@ public class MainMenuController {
         BorderPane gamePane = new BorderPane(board);
         gamePane.setTop(gameView.getHud());
         Scene gameScene = new Scene(gamePane);
+        gameScene.getStylesheets().add("resources/views/styling.css");
         gameScene.addEventFilter(KeyEvent.KEY_PRESSED, controller::handle);
         gameStage.setOnHidden(event -> controller.stopAnimation());
         return gameScene;
