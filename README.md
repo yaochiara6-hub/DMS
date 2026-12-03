@@ -91,7 +91,7 @@ Tests: .\mvnw.cmd -B test (6 passed)
 
 The manual Maze playtest ends with **10/10 coins** and **YOU WON!**. [Watch the 31-second version 1.3.2 playtest (MP4)](docs/playtests/version-1.3.2-maze.mp4)
 
-### Version 1.3.3 — Visual refresh
+### Version 1.4 — Visual refresh
 
 - Add a dark teal background, a subtle grid, and bevelled wall tiles for both levels.
 - Redraw the emerald snake with a tapered tail and a connected body outline to close the visible gap on turns.
@@ -117,7 +117,7 @@ Version 1.3 passed **20 JUnit tests**, including 10 new movement tests. Automate
 
 During a manual playtest of version 1.3, the player noticed a brief pause just before the snake collected a coin and a low frame rate during play. No frame rate measurement was recorded, and the cause remains unconfirmed.
 
-The version 1.3.2 playtest showed a gap underneath the join between the tail and the adjacent body segment during turns. Version 1.3.3 draws the tail and body as a continuous shape at that join.
+The version 1.3.2 playtest showed a gap underneath the join between the tail and the adjacent body segment during turns. Version 1.4 draws the tail and body as a continuous shape at that join.
 
 ![Close-up from the Maze playtest showing a triangular gap at the tail-to-body join during a turn](docs/playtests/v1.3.2-tail-body-gap-close-up.png)
 
@@ -139,8 +139,8 @@ The game has two independently playable levels. Players switch levels from the s
 | 1.2 | [LevelTest.java](src/test/java/com/comp2042/LevelTest.java) | Covers level goals, reset behavior, and maze connectivity. |
 | 1.3 | [Direction.java](src/main/java/com/comp2042/Direction.java) | Defines the four board directions, their coordinate offsets, and which directions are opposite. |
 | 1.3 | [SnakeMovementTest.java](src/test/java/com/comp2042/SnakeMovementTest.java) | Exercises movement and collisions using deterministic board positions. |
-| 1.3.3 | [BoardArtwork.java](src/main/java/com/comp2042/BoardArtwork.java) | Draws the grid and wall tiles on the game canvas. |
-| 1.3.3 | [SnakeArtwork.java](src/main/java/com/comp2042/SnakeArtwork.java) | Draws the connected snake outline as it moves, turns, and wraps. |
+| 1.4 | [BoardArtwork.java](src/main/java/com/comp2042/BoardArtwork.java) | Draws the grid and wall tiles on the game canvas. |
+| 1.4 | [SnakeArtwork.java](src/main/java/com/comp2042/SnakeArtwork.java) | Draws the connected snake outline as it moves, turns, and wraps. |
 
 ## Modified Java classes
 
