@@ -89,6 +89,8 @@ Tests: .\mvnw.cmd -B test (6 passed)
 - Use occupied-cell lookups when placing new coins and obstacles.
 - Passed 22 JUnit tests. JavaFX checks verified intermediate positions, coin pickup at the grid boundary, buffered turns, edge wrapping, and Maze victory and reset.
 
+The manual Maze playtest ends with **10/10 coins** and **YOU WON!**. [Watch the 31-second version 1.3.2 playtest (MP4)](docs/playtests/version-1.3.2-maze.mp4)
+
 ## Implemented and working properly
 
 The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:
@@ -108,6 +110,8 @@ Version 1.3 passed **20 JUnit tests**, including 10 new movement tests. Automate
 ## Implemented but not working properly
 
 During a manual playtest of version 1.3, the player noticed a brief pause just before the snake collected a coin and a low frame rate during play. No frame rate measurement was recorded, and the cause remains unconfirmed.
+
+In version 1.3.2, a black gap can appear underneath the join between the tail and the adjacent body segment when the snake turns. I plan to update the tail and body sprites in the next version and retest that join during turns.
 
 The earlier Classic manual check covered normal play up to 140 points. Its full-board win condition remains unverified by manual play.
 
