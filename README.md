@@ -91,11 +91,25 @@ Tests: .\mvnw.cmd -B test (6 passed)
 
 The manual Maze playtest ends with **10/10 coins** and **YOU WON!**. [Watch the 31-second version 1.3.2 playtest (MP4)](docs/playtests/version-1.3.2-maze.mp4)
 
-### Version 1.4 — Visual refresh
+### Version 1.4 — Playtest of the new visuals
 
 - Add a dark teal background, a subtle grid, and bevelled wall tiles for both levels.
 - Redraw the emerald snake with a tapered tail and a connected body outline to close the visible gap on turns.
 - Update the menus, score panel, and round result overlays to match the board. Remove the white backing around the cached coin artwork.
+
+All 22 JUnit tests passed. JavaFX checks opened both levels and confirmed the v1.4 label, Maze victory at ten coins, and Tab restarting Maze with the original walls and a fresh score. The tail stayed connected in three sampled frames of a turn.
+
+The Maze playtest screenshots show the new artwork at the start of a round and the redesigned victory screen after collecting all 10 coins and scoring 80 points.
+
+![Snake Game v1.4 at the start of a Maze round, showing the dark grid, bevelled walls, and redesigned snake](docs/playtests/v1.4-maze.png)
+
+![Maze victory in v1.4 with the YOU WON! overlay, 10 out of 10 coins, and a score of 80](docs/playtests/v1.4-maze-victory.png)
+
+### Version 1.4.1 — UV-mapped snake
+
+The new snake has gold-edged diamond scales and a matching shield marking on its head. Its body spans 78% of a grid cell at full width. The renderer maps a repeating skin texture along the snake (U) and across its width (V). This lets the scales bend around corners and narrow toward the tail. The [skin texture](src/main/resources/resources/views/res/snake-skin.png) was created with OpenAI’s image generator.
+
+All 22 JUnit tests passed. JavaFX frame comparisons checked that the scales move with the snake, stay aligned over a pickup or a turn, and reappear in the same position on the opposite board edge during wrapping.
 
 ## Implemented and working properly
 
