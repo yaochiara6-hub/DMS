@@ -113,6 +113,10 @@ During a manual playtest of version 1.3, the player noticed a brief pause just b
 
 In version 1.3.2, a black gap can appear underneath the join between the tail and the adjacent body segment when the snake turns. I plan to update the tail and body sprites in the next version and retest that join during turns.
 
+![Close-up from the Maze playtest showing a triangular gap at the tail-to-body join during a turn](docs/playtests/v1.3.2-tail-body-gap-close-up.png)
+
+[Full game frame at 0:00.90](docs/playtests/v1.3.2-tail-body-gap-frame.png)
+
 The earlier Classic manual check covered normal play up to 140 points. Its full-board win condition remains unverified by manual play.
 
 ## Features not implemented
