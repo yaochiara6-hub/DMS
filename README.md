@@ -82,6 +82,13 @@ Tests: .\mvnw.cmd -B test (6 passed)
 - Show the version in the window title and below the score in Classic and Maze, so test runs can be tied to the build being played.
 - Use the Maven project version as the source for both labels. Select `version-1.3.1` in GitHub Desktop and reopen the game to test this build.
 
+### Version 1.3.2 — Smoother movement
+
+- Draw intermediate positions between grid steps on JavaFX animation pulses, with the same movement speed, scoring, and collision rules.
+- Preload and share coin artwork before play and cache rotated snake sprites so these images are ready during a pickup.
+- Use occupied-cell lookups when placing new coins and obstacles.
+- Passed 22 JUnit tests. JavaFX checks verified intermediate positions, coin pickup at the grid boundary, buffered turns, edge wrapping, and Maze victory and reset.
+
 ## Implemented and working properly
 
 The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:

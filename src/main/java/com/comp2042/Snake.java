@@ -53,25 +53,13 @@ public class Snake {
      * @return whether a successful move collected the coin
      */
     boolean move(Direction nextDirection, Point coinPosition, List<Point> walls) {
-        if (dead) {
-            return false;
-        }
-
-        Point destination = nextDirection.stepFrom(head);
-        if (!containsCell(destination)) {
-            if (!wrapAtEdges && !ignoreBorders) {
-                dead = true;
-                return false;
-            }
-            destination.setLocation(Math.floorMod(destination.x, width), Math.floorMod(destination.y, height));
-        }
-
-        boolean collectsCoin = destination.equals(coinPosition);
-        if (walls.contains(destination) || hitsBody(destination, collectsCoin)) {
+        Point destination = previewDestination(nextDirection, coinPosition, walls);
+        if (destination == null) {
             dead = true;
             return false;
         }
 
+        boolean collectsCoin = destination.equals(coinPosition);
         if (!collectsCoin) {
             body.removeFirst();
         }
@@ -79,6 +67,34 @@ public class Snake {
         head = destination;
         direction = nextDirection;
         return collectsCoin;
+    }
+
+    /**
+     * Calculates the same legal destination as a move without changing the snake.
+     * The view uses this to draw between steps.
+     *
+     * @param nextDirection direction for this step
+     * @param coinPosition the collectible cell, or {@code null} when no coin is present
+     * @param walls occupied obstacle cells for this step
+     * @return the landing cell, or {@code null} when the move would collide
+     */
+    Point previewDestination(Direction nextDirection, Point coinPosition, List<Point> walls) {
+        if (dead) {
+            return null;
+        }
+
+        Point destination = nextDirection.stepFrom(head);
+        if (!containsCell(destination)) {
+            if (!wrapAtEdges && !ignoreBorders) {
+                return null;
+            }
+            destination.setLocation(Math.floorMod(destination.x, width), Math.floorMod(destination.y, height));
+        }
+
+        if (walls.contains(destination) || hitsBody(destination, destination.equals(coinPosition))) {
+            return null;
+        }
+        return destination;
     }
 
     /**

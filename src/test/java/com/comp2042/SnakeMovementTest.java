@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SnakeMovementTest {
@@ -90,6 +91,37 @@ class SnakeMovementTest {
         assertTrue(snake.getDead());
         assertEquals(new Point(0, 3), snake.getHead());
         assertEquals(List.of(new Point(1, 3)), snake.getBody());
+    }
+
+    @Test
+    void previewShowsTheWrappedLandingCellWithoutMovingOrGrowingTheSnake() {
+        Snake snake = new Snake(6, 6, true);
+        travel(snake, Direction.LEFT, 3, NO_WALLS);
+        Point coin = new Point(5, 3);
+
+        assertEquals(coin, snake.previewDestination(Direction.LEFT, coin, NO_WALLS));
+        assertEquals(new Point(0, 3), snake.getHead());
+        assertEquals(List.of(new Point(1, 3)), snake.getBody());
+        assertFalse(snake.getDead());
+
+        assertTrue(snake.move(Direction.LEFT, coin, NO_WALLS));
+        assertEquals(coin, snake.getHead());
+        assertEquals(2, snake.getBody().size());
+    }
+
+    @Test
+    void previewDoesNotEndTheRoundWhenTheDestinationIsBlocked() {
+        Snake snake = new Snake(6, 6, true);
+        travel(snake, Direction.LEFT, 3, NO_WALLS);
+        List<Point> walls = List.of(new Point(5, 3));
+
+        assertNull(snake.previewDestination(Direction.LEFT, null, walls));
+        assertFalse(snake.getDead());
+        assertEquals(new Point(0, 3), snake.getHead());
+
+        assertFalse(snake.move(Direction.LEFT, null, walls));
+        assertTrue(snake.getDead());
+        assertEquals(new Point(0, 3), snake.getHead());
     }
 
     @Test
