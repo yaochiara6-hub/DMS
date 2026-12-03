@@ -91,6 +91,12 @@ Tests: .\mvnw.cmd -B test (6 passed)
 
 The manual Maze playtest ends with **10/10 coins** and **YOU WON!**. [Watch the 31-second version 1.3.2 playtest (MP4)](docs/playtests/version-1.3.2-maze.mp4)
 
+### Version 1.4 — Visual refresh
+
+- Add a dark teal background, a subtle grid, and bevelled wall tiles for both levels.
+- Redraw the emerald snake with a tapered tail and a connected body outline to close the visible gap on turns.
+- Update the menus, score panel, and round result overlays to match the board. Remove the white backing around the cached coin artwork.
+
 ## Implemented and working properly
 
 The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:
@@ -111,7 +117,7 @@ Version 1.3 passed **20 JUnit tests**, including 10 new movement tests. Automate
 
 During a manual playtest of version 1.3, the player noticed a brief pause just before the snake collected a coin and a low frame rate during play. No frame rate measurement was recorded, and the cause remains unconfirmed.
 
-In version 1.3.2, a black gap can appear underneath the join between the tail and the adjacent body segment when the snake turns. I plan to update the tail and body sprites in the next version and retest that join during turns.
+The version 1.3.2 playtest showed a gap underneath the join between the tail and the adjacent body segment during turns. Version 1.4 draws the tail and body as a continuous shape at that join.
 
 ![Close-up from the Maze playtest showing a triangular gap at the tail-to-body join during a turn](docs/playtests/v1.3.2-tail-body-gap-close-up.png)
 
@@ -133,6 +139,8 @@ The game has two independently playable levels. Players switch levels from the s
 | 1.2 | [LevelTest.java](src/test/java/com/comp2042/LevelTest.java) | Covers level goals, reset behavior, and maze connectivity. |
 | 1.3 | [Direction.java](src/main/java/com/comp2042/Direction.java) | Defines the four board directions, their coordinate offsets, and which directions are opposite. |
 | 1.3 | [SnakeMovementTest.java](src/test/java/com/comp2042/SnakeMovementTest.java) | Exercises movement and collisions using deterministic board positions. |
+| 1.4 | [BoardArtwork.java](src/main/java/com/comp2042/BoardArtwork.java) | Draws the grid and wall tiles on the game canvas. |
+| 1.4 | [SnakeArtwork.java](src/main/java/com/comp2042/SnakeArtwork.java) | Draws the connected snake outline as it moves, turns, and wraps. |
 
 ## Modified Java classes
 
@@ -144,7 +152,7 @@ The game has two independently playable levels. Players switch levels from the s
 | [Snake.java](src/main/java/com/comp2042/Snake.java) | Calculates each move, checks the destination, and updates the head and body together. Keeps movement independent of the JavaFX renderer. |
 | [GameController.java](src/main/java/com/comp2042/GameController.java) | Filters direction changes, ticks the movement model, applies coin effects and scoring, and restores the selected level on Tab. |
 | [MainMenuController.java](src/main/java/com/comp2042/MainMenuController.java) | Reads the selected level, initializes its walls, and creates the standalone movement model before spawning the first coin. |
-| [GameView.java](src/main/java/com/comp2042/GameView.java) | Owns the snake sprites, draws the board, and displays the level, its goal, and Maze coin progress. |
+| [GameView.java](src/main/java/com/comp2042/GameView.java) | Draws the board, coin, and snake and displays the level, goal, and Maze coin progress. |
 
 ## Unexpected problems
 
