@@ -1,36 +1,20 @@
 package com.comp2042;
 
-import javafx.animation.Animation;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
+import javafx.animation.AnimationTimer;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.media.Media;
-import javafx.scene.media.MediaPlayer;
 import javafx.stage.Stage;
-import javafx.util.Duration;
 
-import java.io.File;
+import java.awt.Point;
 import java.util.Random;
 
 /**
- * Runs one game session. Translates keyboard input into movement, applies
- * coin effects, and refreshes the board and score after each tick.
+ * Runs one game session. Translates keyboard input into movement, coordinates
+ * pickups, and renders intermediate frames between grid steps.
  */
 public class GameController {
-    /** The coin types available to the spawn logic. */
-    enum PowerUpKind {
-        /** Awards the gold coin's higher point value. */
-        GOLD,
-        /** Temporarily increases the movement rate. */
-        RAINBOW,
-        /** Allows the snake to wrap around the board edges. */
-        BLUE,
-        /** Creates obstacles when collected in Classic. */
-        SILVER,
-        /** The standard red coin with no special effect. */
-        NORMAL
-    }
+    /** Caps catch-up after a long pause in JavaFX pulses so the snake cannot skip many cells. */
+    private static final double MAX_FRAME_GAP_SECONDS = 0.1;
 
     /** Snake for the current attempt, replaced on restart. */
     private Snake snek;
@@ -42,24 +26,27 @@ public class GameController {
     private final Game game;
     /** Window for this game session. */
     private final Stage stage;
-    /** Classpath location of the coin collection sound asset. */
-    private String coinSoundPath = "resources/views/res/coinSound.wav";
     /** Walls occupied by the current level or added by a silver coin. */
     private final Obstacle obstacle;
+    /** Random source for pickup effects and coin type selection. */
+    private final Random coinRandom = new Random();
 
-    /** Direction to apply on the next movement tick. */
+    /** Direction of the step currently being displayed. */
     private KeyCode direction = KeyCode.LEFT;
-    /** Records whether a turn has already been accepted for this tick. */
-    private boolean keyPressed = false;
-
-    /** Factor used by the legacy console bonus calculation. */
-    private int legacyScoreMultiplier = 2;
-
-    /** Prints the legacy bonus calculation without changing the score. */
-    private void calculateBonusScore() {
-        int bonus = game.getScorePoints() * legacyScoreMultiplier;
-        System.out.println("Bonus score: " + bonus);
-    }
+    /** One turn accepted for the next cell boundary. */
+    private KeyCode queuedDirection;
+    /** Legal landing cell of the current step, or null when a collision is ahead. */
+    private Point nextHead;
+    /** Whether a step is prepared, including while paused. */
+    private boolean stepPlanned;
+    /** Fraction of the current grid step rendered so far. */
+    private double progress;
+    /** Current cells per second, including any coin effect. */
+    private double stepRate;
+    /** Timestamp in nanoseconds of the previous frame, or zero before the first pulse. */
+    private long lastPulse;
+    /** Whether frame rendering and movement are active. */
+    private boolean running;
 
     /**
      * Creates a session controller and sets up its movement timer.
@@ -79,48 +66,79 @@ public class GameController {
         this.stage = stage;
 
         this.obstacle = obstacle;
-        animation.setCycleCount(Animation.INDEFINITE);
-        animation.setRate(game.getSpeed());
+        stepRate = game.getSpeed();
     }
 
-    /** Runs one movement tick per key frame at the current game rate. */
-    private final Timeline animation = new Timeline(new KeyFrame(Duration.seconds(1), event -> advanceRound()));
+    /** Redraws at JavaFX's pulse rate while the round is running. */
+    private final AnimationTimer animation = new AnimationTimer() {
+        @Override
+        public void handle(long now) {
+            renderFrame(now);
+        }
+    };
+
+    /**
+     * Advances the visual progress at the current rate and commits moves only at cell boundaries.
+     *
+     * @param now JavaFX pulse timestamp in nanoseconds
+     */
+    private void renderFrame(long now) {
+        double elapsed = lastPulse == 0 ? 0 : Math.min((now - lastPulse) / 1_000_000_000.0, MAX_FRAME_GAP_SECONDS);
+        lastPulse = now;
+        while (running && elapsed >= (1 - progress) / stepRate) {
+            elapsed -= (1 - progress) / stepRate;
+            advanceRound();
+            progress = 0;
+            if (running) {
+                prepareStep();
+            }
+        }
+        if (running) {
+            progress += elapsed * stepRate;
+            drawCurrentFrame();
+        }
+    }
+
+    /** Applies the queued turn and determines the next drawable destination. */
+    private void prepareStep() {
+        if (queuedDirection != null) {
+            direction = queuedDirection;
+            queuedDirection = null;
+        }
+        nextHead = snek.previewDestination(movementDirection(direction), coin.getPos(), obstacle.getObstacles());
+        stepPlanned = true;
+    }
+
+    /** Draws the current position or the fraction of the prepared step. */
+    private void drawCurrentFrame() {
+        gameView.drawGrid(coin, snek, obstacle, nextHead, movementDirection(direction), progress);
+    }
 
     /**
      * Advances a running round by one cell, handles any coin collected, and
-     * updates the display. A collision or victory stops the timer.
-     *
-     * @throws IllegalStateException if a non-arrow direction reaches the movement logic
+     * updates the score. A collision or victory stops the timer and draws the final board.
      */
     private void advanceRound() {
         if (snek.getDead() || game.gameWon()) {
             return;
         }
 
-        switch (direction) {
-            case LEFT -> snek.move('L');
-            case RIGHT -> snek.move('R');
-            case UP -> snek.move('U');
-            case DOWN -> snek.move('D');
-            default -> throw new IllegalStateException("Unexpected movement direction: " + direction);
-        }
-
-        if (!snek.getDead() && snek.ateCoin(coin)) {
-            powerCoin();
+        if (snek.move(movementDirection(direction), coin.getPos(), obstacle.getObstacles())) {
+            stepRate = coin.collect(game, snek, obstacle, coinRandom);
             game.incScore();
             if (!game.gameWon()) {
                 newCoin();
             }
+            gameView.updateScoreLabel();
         }
 
-        keyPressed = false;
         if (snek.getDead() || game.gameWon()) {
             stopAnimation();
+            nextHead = null;
+            gameView.drawGrid(coin, snek, obstacle);
+            gameView.gameWon();
+            gameView.gameOver(snek);
         }
-        gameView.drawGrid(coin, snek, obstacle);
-        gameView.gameWon();
-        gameView.gameOver(snek);
-        gameView.updateScoreLabel();
     }
 
     /**
@@ -133,19 +151,21 @@ public class GameController {
         KeyCode pressed = event.getCode();
         if (pressed.isArrowKey()) {
             if (!snek.getDead() && !game.gameWon()) {
-                if (!keyPressed && pressed != direction && isValidDirection(direction, pressed)) {
-                    gameView.turnDir(snek, direction, pressed);
-                    direction = pressed;
-                    keyPressed = true;
+                acceptTurn(pressed);
+                if (!running) {
+                    if (!stepPlanned) {
+                        prepareStep();
+                    }
+                    running = true;
+                    animation.start();
                 }
-                animation.play();
             }
             event.consume();
             return;
         }
 
         if (event.getCode().equals(KeyCode.P)) {
-            animation.stop();
+            stopAnimation();
         }
 
         if (event.getCode().equals(KeyCode.TAB)) {
@@ -155,19 +175,40 @@ public class GameController {
 
         if (event.getCode().equals(KeyCode.PLUS)) {
             gameView.scaleToFullscreen(true, stage, obstacle, snek, coin);
-            gameView.gameOverLabel.setStyle("-fx-font-size: 50;");
-            gameView.gameWonLabel.setStyle("-fx-font-size: 50;");
+            drawCurrentFrame();
         }
 
         if (event.getCode().equals(KeyCode.MINUS)) {
             gameView.scaleToFullscreen(false, stage, obstacle, snek, coin);
-            gameView.gameOverLabel.setStyle("-fx-font-size: 15;");
-            gameView.gameWonLabel.setStyle("-fx-font-size: 15;");
+            drawCurrentFrame();
         }
 
         if (event.getCode().equals(KeyCode.ESCAPE)) {
             Main.getViewManager().getPrimaryStage().show();
             stage.close();
+        }
+    }
+
+    /**
+     * Lets the player turn before a step becomes visible. Once the snake is between
+     * cells, saves one turn for the next cell boundary so the sprites do not jump.
+     *
+     * @param pressed the requested arrow key
+     */
+    private void acceptTurn(KeyCode pressed) {
+        if (pressed == direction) {
+            return;
+        }
+        if (!stepPlanned || progress == 0 || nextHead == null) {
+            Direction requested = movementDirection(pressed);
+            if (requested != null && !requested.isOpposite(snek.getDirection())) {
+                direction = pressed;
+                queuedDirection = null;
+                progress = 0;
+                prepareStep();
+            }
+        } else if (queuedDirection == null && isValidDirection(direction, pressed)) {
+            queuedDirection = pressed;
         }
     }
 
@@ -180,18 +221,31 @@ public class GameController {
      * @return whether the proposed key is an allowed direction
      */
     static boolean isValidDirection(KeyCode current, KeyCode next) {
-        if (next == null || !next.isArrowKey()) {
-            return false;
-        }
-        return !((current == KeyCode.LEFT && next == KeyCode.RIGHT)
-                || (current == KeyCode.RIGHT && next == KeyCode.LEFT)
-                || (current == KeyCode.UP && next == KeyCode.DOWN)
-                || (current == KeyCode.DOWN && next == KeyCode.UP));
+        Direction nextDirection = movementDirection(next);
+        return nextDirection != null && !nextDirection.isOpposite(movementDirection(current));
     }
 
-    /** Stops movement when the round ends or its window closes. */
+    /**
+     * Converts a JavaFX input key into a board direction.
+     *
+     * @param key key to translate, which may be {@code null}
+     * @return the corresponding direction, or {@code null} for a non-arrow key
+     */
+    private static Direction movementDirection(KeyCode key) {
+        return switch (key) {
+            case UP -> Direction.UP;
+            case DOWN -> Direction.DOWN;
+            case LEFT -> Direction.LEFT;
+            case RIGHT -> Direction.RIGHT;
+            case null, default -> null;
+        };
+    }
+
+    /** Pauses movement and clears the timestamp so time does not accumulate while paused. */
     void stopAnimation() {
         animation.stop();
+        running = false;
+        lastPulse = 0;
     }
 
     /**
@@ -200,14 +254,16 @@ public class GameController {
      */
     private void reset() {
         stopAnimation();
-        animation.setRate(game.getSpeed());
+        stepRate = game.getSpeed();
         direction = KeyCode.LEFT;
-        keyPressed = false;
+        queuedDirection = null;
+        nextHead = null;
+        stepPlanned = false;
+        progress = 0;
         game.resetScore();
         obstacle.reset(game.getLevel());
-        gameView.clearTurns();
 
-        snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
+        snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder());
         coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
 
         gameView.gameWon();
@@ -218,34 +274,13 @@ public class GameController {
     }
 
     /**
-     * Clears the previous coin's speed and border effects, applies the
-     * collected coin's effect, and adds its points to the score.
-     */
-    private void powerCoin() {
-        animation.setRate(game.getSpeed());
-        snek.ignoreBorders(false);
-        if (coin.getClass().equals(RainbowCoin.class)) {
-            RainbowCoin tempCoin = (RainbowCoin) coin;
-            animation.setRate(game.getSpeed() + tempCoin.getSpeedBonus());
-        } else if (coin.getClass().equals(SilverCoin.class)){
-            Random rnd = new Random();
-            obstacle.newObstacles(snek, coin, rnd.nextInt(game.getWidth() * game.getHeight()/ 20) +3);
-            game.decMaxScore(obstacle.getObstacles().size());
-        } else if (coin.getClass().equals(BlueCoin.class)) {
-            snek.ignoreBorders(true);
-        }
-        game.addPoints(coin.getPoints());
-    }
-
-    /**
      * Places another collectible in a free cell. Only Classic can spawn a
      * silver coin, and only while its obstacle list is empty.
      */
     private void newCoin() {
         if (game.isPowerUp()) {
-            Random rnd = new Random();
-            boolean canSpawnSilver = game.getLevel() == Level.CLASSIC && obstacle.getObstacles().isEmpty();
-            PowerUpKind kind = powerUpForRoll(rnd.nextInt(12), canSpawnSilver);
+            boolean canSpawnSilver = game.getLevel() == Level.CLASSIC && obstacle.getObstacleCount() == 0;
+            CoinEffect kind = powerUpForRoll(coinRandom.nextInt(12), canSpawnSilver);
             coin = switch (kind) {
                 case GOLD -> new GoldCoin(game.getWidth(), game.getHeight(), snek, obstacle);
                 case RAINBOW -> new RainbowCoin(game.getWidth(), game.getHeight(), snek, obstacle);
@@ -265,13 +300,13 @@ public class GameController {
      * @param canSpawnSilver whether the current level and walls permit a silver coin
      * @return the selected coin type, or the standard coin for an unassigned roll
      */
-    static PowerUpKind powerUpForRoll(int roll, boolean canSpawnSilver) {
+    static CoinEffect powerUpForRoll(int roll, boolean canSpawnSilver) {
         return switch (roll) {
-            case 1 -> PowerUpKind.GOLD;
-            case 2 -> PowerUpKind.RAINBOW;
-            case 3 -> PowerUpKind.BLUE;
-            case 4 -> canSpawnSilver ? PowerUpKind.SILVER : PowerUpKind.NORMAL;
-            default -> PowerUpKind.NORMAL;
+            case 1 -> CoinEffect.GOLD;
+            case 2 -> CoinEffect.RAINBOW;
+            case 3 -> CoinEffect.BLUE;
+            case 4 -> canSpawnSilver ? CoinEffect.SILVER : CoinEffect.NORMAL;
+            default -> CoinEffect.NORMAL;
         };
     }
 }

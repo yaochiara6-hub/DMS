@@ -1,8 +1,6 @@
 package com.comp2042;
 
-import javafx.scene.paint.Color;
-
-import java.awt.*;
+import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,54 +10,65 @@ import java.util.Random;
 public class Obstacle {
     /** Maximum total number of obstacle cells allowed during random placement. */
     private static final int MAX_OBSTACLES = 50;
-    /** Fill color used to render each obstacle cell. */
-    private Color color = Color.BLACK;
     /** Current obstacle positions in board coordinates. */
-    private ArrayList<Point> obstacles = new ArrayList<>();
+    private final List<Point> obstacles = new ArrayList<>();
     /** Board width in cells. */
-    private int x;
+    private final int width;
     /** Board height in cells. */
-    private int y;
+    private final int height;
+    /** Increases whenever an operation invalidates the drawn wall layout. */
+    private long layoutRevision;
 
     /**
      * Creates an initially empty obstacle layout for the given board size.
      *
-     * @param x board width in cells
-     * @param y board height in cells
+     * @param width board width in cells
+     * @param height board height in cells
      */
-    public Obstacle(int x, int y) {
-       this.x = x;
-       this.y = y;
+    public Obstacle(int width, int height) {
+        this.width = width;
+        this.height = height;
     }
 
     /**
      * Adds random obstacles to free cells, up to the requested count and the placement cap.
      *
-     * @param snek snake whose head and body must be avoided
-     * @param coin coin whose cell must be avoided
+     * @param snake snake whose head and body must be avoided
+     * @param coinPosition cell of the collected coin
      * @param amount requested number of new obstacles
+     * @param random source of randomness for wall placement
+     * @return actual number of obstacles added
      */
-    public void newObstacles(Snake snek, Coin coin, int amount) {
+    int addRandomWalls(Snake snake, Point coinPosition, int amount, Random random) {
         int availableSlots = Math.max(0, MAX_OBSTACLES - obstacles.size());
         if (amount <= 0 || availableSlots == 0) {
-            return;
+            return 0;
         }
 
         List<Point> available = GridPositionPicker.availablePositions(
-                x, y, snek.getHead(), snek.getBody(), obstacles, coin.getPos());
-        Collections.shuffle(available, new Random());
+                width, height, snake.getHead(), snake.getBody(), obstacles, coinPosition);
+        Collections.shuffle(available, random);
         int placementCount = Math.min(amount, Math.min(availableSlots, available.size()));
-        obstacles.addAll(available.subList(0, placementCount));
+        if (placementCount > 0) {
+            obstacles.addAll(available.subList(0, placementCount));
+            layoutRevision++;
+        }
+        return placementCount;
     }
 
-    /** {@return the fill color for obstacle cells} */
-    public Color getColor() {
-        return color;
+    /** {@return the number of blocked cells} */
+    int getObstacleCount() {
+        return obstacles.size();
     }
 
-    /** {@return the mutable list backing the current obstacle layout} */
-    public ArrayList<Point> getObstacles() {
-        return obstacles;
+    /** {@return a snapshot with copied coordinates, in layout order} */
+    public List<Point> getObstacles() {
+        return obstacles.stream().map(Point::new).toList();
+    }
+
+    /** {@return the revision used to invalidate the drawn wall layer} */
+    long getLayoutRevision() {
+        return layoutRevision;
     }
 
     /**
@@ -70,5 +79,6 @@ public class Obstacle {
     void reset(Level level) {
         obstacles.clear();
         obstacles.addAll(level.startingObstacles());
+        layoutRevision++;
     }
 }

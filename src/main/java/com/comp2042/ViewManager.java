@@ -42,7 +42,7 @@ public class ViewManager {
         primaryStage.setScene(mainScene);
         primaryStage.setResizable(false);
         primaryStage.getIcons().add(snakeLogo);
-        primaryStage.setTitle("Snake Game");
+        primaryStage.setTitle("Snake Game " + Main.versionLabel());
         primaryStage.show();
     }
 
@@ -54,7 +54,7 @@ public class ViewManager {
     /** Creates a game stage and applies the window title, icon, and size policy. */
     public void initGameStage() {
         gameStage = new Stage();
-        gameStage.setTitle("Snake Game");
+        gameStage.setTitle("Snake Game " + Main.versionLabel());
         gameStage.getIcons().add(snakeLogo);
         gameStage.setResizable(false);
     }

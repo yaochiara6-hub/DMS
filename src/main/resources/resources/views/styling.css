@@ -1,80 +1,140 @@
 @font-face {
     src: url("res/SFPixelateShaded-Bold.ttf");
 }
+
 @font-face {
     src: url("res/SFPixelate.ttf");
 }
 
 .root {
-    -fx-background-color: White;
+    -fx-background-color: #101f25;
+    -fx-font-family: "Segoe UI";
 }
 
-.button {
-    -fx-font-family: "SF Pixelate";
-    -fx-font-size: 18;
-    -fx-text-fill: #ffffff;
-    -fx-background-image: url("res/btn.png");
-    -fx-background-repeat: no-repeat;
-    -fx-background-size: 115 40;
+#backgroundPane {
+    -fx-background-color: linear-gradient(to bottom right, #1b4040, #10262d 58%, #0b1920);
 }
 
-.button:pressed {
-    -fx-background-image: url("res/btn_pressed.png");
-    -fx-background-repeat: no-repeat;
-    -fx-background-size: 115 40;
+#title {
+    -fx-font-family: "SF Pixelate Shaded";
+    -fx-font-size: 48;
+    -fx-text-fill: #baf6d4;
+}
+
+.previewFrame {
+    -fx-padding: 3;
+    -fx-background-color: #466662;
+    -fx-background-radius: 3;
+}
+
+.selectorLabel {
+    -fx-font-size: 15;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c6e7df;
+}
+
+.choice-box {
+    -fx-background-color: #203d42;
+    -fx-background-radius: 8;
+    -fx-border-color: #47736f;
+    -fx-border-radius: 8;
+    -fx-padding: 4 3;
+    -fx-mark-color: #a9dfcb;
+    -fx-cursor: hand;
+}
+
+.choice-box:focused {
+    -fx-border-color: #baf6d4;
+}
+
+.choice-box > .label {
+    -fx-font-size: 15;
+    -fx-text-fill: #edf8f3;
+}
+
+.context-menu {
+    -fx-background-color: #203d42;
+    -fx-background-radius: 8;
+    -fx-border-color: #47736f;
+    -fx-border-radius: 8;
+}
+
+.context-menu .menu-item > .label {
+    -fx-text-fill: #edf8f3;
+}
+
+.context-menu .menu-item:focused {
+    -fx-background-color: #34645c;
 }
 
 .startAndQuitBtn {
     -fx-font-family: "SF Pixelate";
     -fx-font-size: 18;
-    -fx-text-fill: #ffffff;
-    -fx-background-image: url("res/btn.png");
-    -fx-background-repeat: no-repeat;
-    -fx-background-size: 115 40;
+    -fx-text-fill: #102b27;
+    -fx-background-color: #8be9b8;
+    -fx-background-radius: 9;
+    -fx-border-color: #a8f6cd;
+    -fx-border-radius: 9;
+    -fx-cursor: hand;
+}
+
+.startAndQuitBtn:hover, .startAndQuitBtn:focused {
+    -fx-background-color: #b7f8d4;
+    -fx-border-color: #e3ffef;
 }
 
 .startAndQuitBtn:pressed {
-    -fx-font-family: "SF Pixelate";
-    -fx-font-size: 18;
-    -fx-text-fill: #000000;
-    -fx-background-image: url("res/btn_StartAndQuit_pressed.png");
-    -fx-background-repeat: no-repeat;
-    -fx-background-size: 115 40;
+    -fx-background-color: #6fc99e;
 }
 
-.label {
-    -fx-font-family: "SF Pixelate";
-    -fx-font-size: 35;
-}
-
-#title {
-    -fx-font-family: "SF Pixelate Shaded", bold;
-    -fx-font-size: 40;
-}
-
-#gameOverLabel {
-    -fx-font-family: "SF Pixelate";
-    -fx-font-size: 30;
-}
-#gameWonLabel {
-    -fx-font-family: "SF Pixelate";
-    -fx-font-size: 30;
-}
-#scoreLabel {
-    -fx-font-family: "SF Pixelate";
-    -fx-font-size: 20;
-}
-
-#levelSelectorLabel, .choice-box .label {
-    -fx-font-size: 17;
+#menuControls {
+    -fx-font-size: 13;
+    -fx-text-fill: #a6ccc5;
 }
 
 #gameHud {
-    -fx-background-color: #e9f4e6;
-    -fx-padding: 8 12;
+    -fx-background-color: #173237;
+    -fx-border-color: transparent transparent #3d6267 transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 10 12;
 }
 
 #levelGoalLabel {
-    -fx-font-size: 17;
-    -fx-text-fill: #234632;
+    -fx-font-size: 15;
+    -fx-font-weight: bold;
+    -fx-text-fill: #d1ebe4;
+}
+
+#scoreLabel {
+    -fx-font-family: "SF Pixelate";
+    -fx-font-size: 21;
+    -fx-text-fill: #baf6d4;
+}
+
+#buildVersionLabel {
+    -fx-font-size: 11;
+    -fx-font-weight: bold;
+    -fx-text-fill: #a9dfcb;
+    -fx-background-color: #22454a;
+    -fx-background-radius: 10;
+    -fx-padding: 2 7;
+}
+
+#gameOverLabel, #gameWonLabel {
+    -fx-font-family: "SF Pixelate";
+    -fx-font-size: 27;
+    -fx-background-color: #11252ce8;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-padding: 13 20;
+}
+
+#gameOverLabel {
+    -fx-text-fill: #ffd5c4;
+    -fx-border-color: #c27d73;
+}
+
+#gameWonLabel {
+    -fx-text-fill: #baf6d4;
+    -fx-border-color: #7ec6a7;
 }

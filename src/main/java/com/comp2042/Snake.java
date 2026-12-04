@@ -1,228 +1,158 @@
 package com.comp2042;
 
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.paint.Color;
+import java.awt.Point;
+import java.util.ArrayDeque;
+import java.util.List;
 
-import java.awt.*;
-import java.util.ArrayList;
-
-/** Tracks the snake's position, growth, collisions, and sprites for one round. */
+/** Tracks a snake's board positions, direction, growth, and collisions independently of the renderer. */
 public class Snake {
-    /** Configured color for the head. */
-    private Color headColor = Color.web("2eb872");
-    /** Configured color for the body. */
-    private Color bodyColor = Color.web("a3de83");
-    /** Whether a collision has ended the snake's movement. */
-    private boolean dead = false;
-    /** Current head position in board coordinates. */
-    private final Point head = new Point();
-    /** Body cells in order from the tail to the segment closest to the head. */
-    private final ArrayList<Point> body = new ArrayList<>();
     /** Board width in cells. */
-    private final int gx;
+    private final int width;
     /** Board height in cells. */
-    private final int gy;
-    /** Whether the active power-up permits wrapping across board edges. */
-    private boolean ignoreBorders = false;
-    /** Whether the level permits wrapping without a power-up. */
-    private boolean noBorder;
-    /** Current obstacle layout used for collision checks. */
-    private Obstacle obstacle;
-    /** Source sprite for the head. */
-    private Image imgInputHead = new Image("resources/views/res/snakehead.png");
-    /** View used to rotate the head sprite before drawing. */
-    private ImageView imageHead = new ImageView(imgInputHead);
-    /** Source sprite for a straight body segment. */
-    private Image imgInputBody = new Image("resources/views/res/snakebody.png");
-    /** View used to rotate the straight body sprite before drawing. */
-    private ImageView imageBody = new ImageView(imgInputBody);
-    /** Source sprite for a corner segment. */
-    private Image imgInputTurn = new Image("resources/views/res/snaketurnleft.png");
-    /** View used to rotate the corner sprite before drawing. */
-    private ImageView imageTurn = new ImageView(imgInputTurn);
-    /** Source sprite for the tail. */
-    private Image imgInputTail = new Image("resources/views/res/snaketail.png");
-    /** View used to rotate the tail sprite before drawing. */
-    private ImageView imageTail = new ImageView(imgInputTail);
-    /** Head sprite rotation in degrees, measured clockwise from up. */
-    private int snakeDir = 270;
+    private final int height;
+    /** Whether the level permits crossing a board edge without a power-up. */
+    private final boolean wrapAtEdges;
+    /** Body cells from the oldest tail segment to the segment nearest the head. */
+    private final ArrayDeque<Point> body = new ArrayDeque<>();
+    /** Head position after the last successful step. */
+    private Point head;
+    /** Direction of the last successful step, used to orient the head sprite. */
+    private Direction direction = Direction.LEFT;
+    /** Whether a collision has ended the round for this snake. */
+    private boolean dead;
+    /** Whether a temporary effect permits wrapping across the board edge. */
+    private boolean ignoreBorders;
 
     /**
-     * Starts the snake at the center of the board, with one body segment to its right.
+     * Places the head near the center and the first tail segment one cell to its right.
      *
-     * @param x board width in cells
-     * @param y board height in cells
-     * @param noBorder whether crossing an edge wraps to the opposite edge
-     * @param obstacle obstacle layout used for collisions
+     * @param width board width in cells
+     * @param height board height in cells
+     * @param wrapAtEdges whether the level allows wrapping by default
+     * @throws IllegalArgumentException if the board cannot fit the starting snake
      */
-    public Snake(int x, int y, boolean noBorder, Obstacle obstacle) {
-        this.obstacle = obstacle;
-        this.noBorder = noBorder;
-        this.head.setLocation(x / 2, y / 2);
-        this.body.add(new Point(x / 2 + 1, y / 2));
-        this.gx = x;
-        this.gy = y;
+    public Snake(int width, int height, boolean wrapAtEdges) {
+        if (width < 2 || height < 1) {
+            throw new IllegalArgumentException("The board must fit a two-cell starting snake.");
+        }
+        this.width = width;
+        this.height = height;
+        this.wrapAtEdges = wrapAtEdges;
+        head = new Point(Math.min(width / 2, width - 2), height / 2);
+        body.addLast(new Point(head.x + 1, head.y));
     }
 
     /**
-     * Attempts one step and adds the former head position to the body.
-     * Hitting a blocking edge or obstacle marks the snake dead and restores its head position.
-     * Once the body has more than four segments, moving into the body except its oldest cell
-     * also marks it dead.
+     * Attempts one move. Wrapping determines the actual landing cell before obstacles and
+     * body collisions are checked. A normal move releases the tail cell, while collecting
+     * a coin retains it. Rejected moves keep the last valid head and body positions.
      *
-     * @param dir one of {@code 'U'}, {@code 'D'}, {@code 'L'}, or {@code 'R'}
+     * @param nextDirection direction for this step
+     * @param coinPosition the collectible cell, or {@code null} when the board has no coin
+     * @param walls occupied obstacle cells for this step
+     * @return whether a successful move collected the coin
      */
-    public void move(char dir) {
-        body.add(new Point(head));
-        switch (dir) {
-            case 'U':
-                snakeDir = 0;
-                head.translate(0, -1);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head.translate(0, 1);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(head.getX(), gy - 1);
-                }
-                break;
-
-            case 'D':
-                snakeDir = 180;
-                head.translate(0, 1);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head.translate(0, -1);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(head.getX(), 0);
-                }
-                break;
-
-            case 'L':
-                snakeDir = 270;
-                head.translate(-1, 0);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head.translate(1, 0);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(gx - 1, head.getY());
-                }
-                break;
-
-            case 'R':
-                snakeDir = 90;
-                head.translate(1, 0);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head.translate(-1, 0);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(0, head.getY());
-                }
-                break;
-        }
-
-        if (body.size() > 4 && hitSelf() && !body.get(0).equals(head)) {
+    boolean move(Direction nextDirection, Point coinPosition, List<Point> walls) {
+        Point destination = previewDestination(nextDirection, coinPosition, walls);
+        if (destination == null) {
             dead = true;
+            return false;
         }
+
+        boolean collectsCoin = destination.equals(coinPosition);
+        if (!collectsCoin) {
+            body.removeFirst();
+        }
+        body.addLast(head);
+        head = destination;
+        direction = nextDirection;
+        return collectsCoin;
     }
 
     /**
-     * Finds the sprite rotation for a straight body segment from its position relative to the
-     * preceding segment.
+     * Calculates the same legal destination as a move without changing the snake.
+     * The view uses this to draw between steps.
      *
-     * @param bodyCount index in the body list, counting from the tail at zero
-     * @return {@code 270} degrees for horizontal alignment, otherwise {@code 0}
+     * @param nextDirection direction for this step
+     * @param coinPosition the collectible cell, or {@code null} when no coin is present
+     * @param walls occupied obstacle cells for this step
+     * @return the landing cell, or {@code null} when the move would collide
      */
-    public int getBodyDir(int bodyCount) {
-        if (bodyCount == 0) {
-            return 0;
-        } else if (body.get(bodyCount).getY() == body.get(bodyCount - 1).getY()) {
-            return 270;
-        } else {
-            return 0;
+    Point previewDestination(Direction nextDirection, Point coinPosition, List<Point> walls) {
+        if (dead) {
+            return null;
         }
+
+        Point destination = nextDirection.stepFrom(head);
+        if (!containsCell(destination)) {
+            if (!wrapAtEdges && !ignoreBorders) {
+                return null;
+            }
+            destination.setLocation(Math.floorMod(destination.x, width), Math.floorMod(destination.y, height));
+        }
+
+        if (walls.contains(destination) || hitsBody(destination, destination.equals(coinPosition))) {
+            return null;
+        }
+        return destination;
     }
 
     /**
-     * Checks whether the head reached the coin after a move. Removes the oldest body segment
-     * when no coin was collected, keeping the snake's length unchanged.
+     * Checks whether a cell lies within both board axes.
      *
-     * @param coin coin currently on the board
-     * @return whether the head occupies the coin's cell
+     * @param cell cell to check
+     * @return whether the cell lies inside the board
      */
-    public boolean ateCoin(Coin coin) {
-        if (!head.equals(coin.getPos())) {
-            body.remove(0);
+    private boolean containsCell(Point cell) {
+        return cell.x >= 0 && cell.x < width && cell.y >= 0 && cell.y < height;
+    }
+
+    /**
+     * Checks the body segments that would remain after this move.
+     *
+     * @param destination proposed landing cell
+     * @param grows whether the move would retain the tail to grow the snake
+     * @return whether an occupied body cell blocks the move
+     */
+    private boolean hitsBody(Point destination, boolean grows) {
+        var segments = body.iterator();
+        if (!grows) {
+            segments.next();
         }
-        return head.equals(coin.getPos());
+        while (segments.hasNext()) {
+            if (segments.next().equals(destination)) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    /** {@return whether the current head position lies outside the board} */
-    private boolean borderControl() {
-        return head.getX() < 0 || head.getY() < 0 || head.getX() >= gx || head.getY() >= gy;
+    /** {@return copied body positions in tail-to-head order} */
+    public List<Point> getBody() {
+        return body.stream().map(Point::new).toList();
     }
 
-    /** {@return whether the head shares a cell with any body segment, including the tail} */
-    public boolean hitSelf() {
-        return body.contains(head);
-    }
-
-    /** {@return a new list of the current body points in tail to head order} */
-    public ArrayList<Point> getBody() {
-        return new ArrayList<>(body);
-    }
-
-    /** {@return a copy of the current head position in board coordinates} */
+    /** {@return a copy of the current head position} */
     public Point getHead() {
         return new Point(head);
     }
 
-    /** {@return the configured head color} */
-    public Color getHeadColor() {
-        return headColor;
+    /** {@return the current direction of the head} */
+    Direction getDirection() {
+        return direction;
     }
 
-    /** {@return the configured body color} */
-    public Color getBodyColor() {
-        return bodyColor;
-    }
-
-    /** {@return whether a collision has marked the snake dead} */
+    /** {@return whether the snake collided and can no longer move} */
     public boolean getDead() {
         return dead;
     }
 
     /**
-     * Sets whether a power-up permits wrapping across an edge of the board.
+     * Sets whether a coin effect permits crossing a board edge.
      *
-     * @param ign whether the border power-up is active
+     * @param active whether the wrapping effect is active
      */
-    public void ignoreBorders(boolean ign) {
-        ignoreBorders = ign;
-    }
-
-    /** {@return the sprite view used to rotate and draw the head} */
-    public ImageView getImageViewHead() {
-        return imageHead;
-    }
-
-    /** {@return the sprite view used to rotate and draw a straight body segment} */
-    public ImageView getImageViewBody() {
-        return imageBody;
-    }
-
-    /** {@return the sprite view used to rotate and draw a corner segment} */
-    public ImageView getImageViewTurn() {
-        return imageTurn;
-    }
-
-    /** {@return the head sprite rotation in degrees clockwise from up} */
-    public int getSnakeDir() {
-        return snakeDir;
-    }
-
-    /** {@return the sprite view used to rotate and draw the tail} */
-    public ImageView getImageViewTail() {
-        return imageTail;
+    public void ignoreBorders(boolean active) {
+        ignoreBorders = active;
     }
 }

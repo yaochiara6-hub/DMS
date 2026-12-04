@@ -1,12 +1,7 @@
 package com.comp2042;
 
-import javafx.scene.image.Image;
-
 /** A coin that increases the movement rate until the next pickup. */
 public class RainbowCoin extends Coin {
-    /** Sprite shown for this coin on the board. */
-    private Image image = new Image("resources/views/res/rainbowcoin.png");
-
     /**
      * Places a rainbow coin in a randomly selected free cell.
      *
@@ -17,23 +12,11 @@ public class RainbowCoin extends Coin {
      * @throws IllegalStateException if the board has no free cell
      */
     public RainbowCoin(int x, int y, Snake snek, Obstacle obstacle) {
-        super(x, y, snek, obstacle);
-    }
-
-    /** {@return the five points awarded for collecting this coin} */
-    public int getPoints() {
-        int points = 5;
-        return points;
+        super(x, y, snek, obstacle, CoinSprites.RAINBOW, CoinEffect.RAINBOW);
     }
 
     /** {@return the increase in movement rate, in steps per second} */
     public double getSpeedBonus() {
-        double speedBonus = 5;
-        return speedBonus;
-    }
-
-    /** {@return the rainbow coin sprite used to draw this pickup} */
-    public Image getImage() {
-        return image;
+        return CoinEffect.RAINBOW_SPEED_BONUS;
     }
 }

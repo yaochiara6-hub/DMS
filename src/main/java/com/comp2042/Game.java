@@ -1,14 +1,10 @@
 package com.comp2042;
 
-import javafx.scene.paint.Color;
-
 /** Holds the rules, score, and progress for a round of Snake. */
 public class Game {
     /** Width and height of the standard board, in cells. */
     private static final int STANDARD_BOARD_SIZE = 20;
 
-    /** Background color used to draw the playing field. */
-    private Color color = Color.web("feffe4");
     /** Number of columns in the playing field. */
     private int width;
     /** Number of rows in the playing field. */
@@ -25,7 +21,7 @@ public class Game {
     private double multiplier;
     /** Sum of the point values awarded for collected coins. */
     private int scorePoints;
-    /** Base rate of the movement timeline. */
+    /** Base movement rate in cells per second. */
     private double speed;
     /** Whether the coin generator can spawn power-up coins. */
     private boolean powerUp;
@@ -143,11 +139,6 @@ public class Game {
         return coinGoal;
     }
 
-    /** {@return the background color of the playing field} */
-    public Color getColor() {
-        return color;
-    }
-
     /** {@return the pixel size of a grid cell before full-screen scaling} */
     public double getMultiplier() {
         return multiplier;
@@ -172,7 +163,7 @@ public class Game {
         return powerUp;
     }
 
-    /** {@return the base rate applied to the movement timeline} */
+    /** {@return the base movement rate in cells per second} */
     public double getSpeed() {
         return speed;
     }
