@@ -5,7 +5,7 @@ A JavaFX Snake game maintained and extended for the COMP2042 Software Maintenanc
 ## GitHub
 
 - [Personal coursework repository](https://github.com/yaochiara6-hub/DMS)
-- [Version 1.3 movement refactor](https://github.com/yaochiara6-hub/DMS/tree/refactor/snake-movement)
+- [Version 1.3 movement refactor](https://github.com/yaochiara6-hub/DMS/tree/Version-1.3)
 - [Version 1.2 branch](https://github.com/yaochiara6-hub/DMS/tree/version-1.2)
 - [Original course starter repository](https://github.com/kooitt/CW2026)
 
@@ -13,10 +13,10 @@ A JavaFX Snake game maintained and extended for the COMP2042 Software Maintenanc
 
 The project was built and run on Windows with **JDK 25**. You can check your Java installation with `java -version`. The Maven Wrapper downloads Maven and the project dependencies on its first run.
 
-1. In GitHub Desktop, select the **refactor/snake-movement** branch for version 1.3 and open a terminal in the project folder. For a fresh checkout from PowerShell, use:
+1. In GitHub Desktop, select **main** and open a terminal in the project folder. To clone the stable branch from PowerShell, run the following commands.
 
    ~~~powershell
-   git clone --branch refactor/snake-movement https://github.com/yaochiara6-hub/DMS.git
+   git clone --branch main https://github.com/yaochiara6-hub/DMS.git
    cd DMS
    ~~~
 
@@ -138,6 +138,18 @@ All 22 JUnit tests passed. JavaFX frame comparisons checked that the scales move
 
 All 22 JUnit tests passed. JavaFX checks opened all 27 combinations in Maze and verified that the preview and board reflected the selections. Tab kept the selected artwork and reset the score.
 
+### Version 1.4.3 — Maintenance
+
+- Extract pickup rules from the game controller into [CoinEffect](src/main/java/com/comp2042/CoinEffect.java). The controller still schedules movement and selects the next coin. Each effect handles the rule for its pickup, so score, temporary speed and wrapping, and Classic's silver-coin walls can be tested without starting JavaFX.
+- Return a snapshot with copied wall coordinates from [Obstacle](src/main/java/com/comp2042/Obstacle.java). The board layer reads a new snapshot when the layout or scale changes. [GameView](src/main/java/com/comp2042/GameView.java) owns the canvases and result overlays, including their fullscreen styling.
+- Remove unused bonus-score code, the unused sound reference and asset, old snake sprites, and model color properties left over from earlier rendering code.
+
+**When a coin type matters.** When spawning a coin, [GameController](src/main/java/com/comp2042/GameController.java) maps the random roll to a kind. The silver coin is eligible only in Classic while there are no walls. The new coin carries its own rule, since different kinds award different points or change the round in different ways.
+
+**Where the effect runs.** [Snake.move](src/main/java/com/comp2042/Snake.java) confirms that the snake reached the coin. The controller then calls [Coin.collect](src/main/java/com/comp2042/Coin.java), which delegates to [CoinEffect](src/main/java/com/comp2042/CoinEffect.java). The effect clears the previous temporary bonus, applies the current rule and points, and returns the movement rate. The controller updates the pickup count and checks for victory before spawning the next coin. Separating these steps lets tests exercise the pickup rules without running the animation.
+
+All 30 JUnit tests passed. The [pickup tests](src/test/java/com/comp2042/CoinEffectTest.java) cover scoring, speed and wrapping expiry, and silver wall placement and score targets. The [obstacle tests](src/test/java/com/comp2042/ObstacleTest.java) cover snapshot isolation, wall limits, and redraw invalidation.
+
 ## Implemented and working properly
 
 The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:
@@ -182,18 +194,20 @@ The game has two independently playable levels. Players switch levels from the s
 | 1.3 | [SnakeMovementTest.java](src/test/java/com/comp2042/SnakeMovementTest.java) | Exercises movement and collisions using deterministic board positions. |
 | 1.4 | [BoardArtwork.java](src/main/java/com/comp2042/BoardArtwork.java) | Draws the grid and wall tiles on the game canvas. |
 | 1.4 | [SnakeArtwork.java](src/main/java/com/comp2042/SnakeArtwork.java) | Draws the connected snake outline as it moves, turns, and wraps. |
+| 1.4.3 | [CoinEffect.java](src/main/java/com/comp2042/CoinEffect.java) | Applies pickup points, temporary bonuses, and silver wall changes independently of JavaFX. |
+| 1.4.3 | [CoinEffectTest.java](src/test/java/com/comp2042/CoinEffectTest.java) and [ObstacleTest.java](src/test/java/com/comp2042/ObstacleTest.java) | Verify pickup behavior and encapsulated obstacle state. |
 
 ## Modified Java classes
 
 | Class | Changes and rationale |
 | --- | --- |
-| [Coin.java](src/main/java/com/comp2042/Coin.java) | Chooses from available cells to avoid overlapping the snake or an obstacle and to prevent an endless search for a free cell. |
-| [Obstacle.java](src/main/java/com/comp2042/Obstacle.java) | Keeps obstacle positions in bounds and unique. Restores the selected level's starting walls on reset. |
+| [Coin.java](src/main/java/com/comp2042/Coin.java) | Chooses from available cells and delegates pickup behavior to its assigned rule. |
+| [Obstacle.java](src/main/java/com/comp2042/Obstacle.java) | Keeps obstacle positions in bounds and unique, returns copies of their coordinates, and restores the selected level's starting walls on reset. |
 | [Game.java](src/main/java/com/comp2042/Game.java) | Accounts for obstacles in Classic's win target, sets a fixed target for Maze, and restores the starting target on restart. |
 | [Snake.java](src/main/java/com/comp2042/Snake.java) | Calculates each move, checks the destination, and updates the head and body together. Keeps movement independent of the JavaFX renderer. |
-| [GameController.java](src/main/java/com/comp2042/GameController.java) | Filters direction changes, ticks the movement model, applies coin effects and scoring, and restores the selected level on Tab. |
+| [GameController.java](src/main/java/com/comp2042/GameController.java) | Filters direction changes, ticks the movement model, delegates pickup effects, and restores the selected level on Tab. |
 | [MainMenuController.java](src/main/java/com/comp2042/MainMenuController.java) | Reads the selected level, initializes its walls, and creates the standalone movement model before spawning the first coin. |
-| [GameView.java](src/main/java/com/comp2042/GameView.java) | Draws the board, coin, and snake and displays the level, goal, and Maze coin progress. |
+| [GameView.java](src/main/java/com/comp2042/GameView.java) | Owns the drawing layers and result overlays and displays the level, goal, and Maze coin progress. |
 
 ## Unexpected problems
 
