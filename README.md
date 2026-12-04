@@ -111,6 +111,33 @@ The new snake has gold-edged diamond scales and a matching shield marking on its
 
 All 22 JUnit tests passed. JavaFX frame comparisons checked that the scales move with the snake, stay aligned over a pickup or a turn, and reappear in the same position on the opposite board edge during wrapping.
 
+### Version 1.4.2 — Choose your artwork
+
+#### Added
+
+- Added separate **Snake**, **Walls**, and **Floor** selectors with a live preview on the main menu. There are 27 combinations across the three selectors, available in Classic and Maze.
+- Added **Pixel** and **Coral bands** snakes, **Brick** and **Hedge** walls, and **Checkerboard** and **Dot paper** floors alongside Jade scales, Slate, and Teal grid.
+
+#### Changed
+
+- The selected artwork carries into the game and stays selected when pressing **Tab** to restart. **Esc** returns to the menu to try another combination.
+- The game ships smaller coin images with transparency already applied and a smaller window icon. In three local runs per version, median coin image initialization fell from about 0.88 seconds in 1.4.1 to 0.11 seconds in 1.4.2.
+- The floor and walls are drawn on a separate layer that refreshes when the board scale or wall layout changes. A silver coin can still trigger a repaint when it adds walls.
+
+#### Screenshots
+
+**Jade scales, Slate walls, and Teal grid**
+
+![Version 1.4.2 menu preview in Maze with Jade scales, Slate walls, and Teal grid selected](docs/playtests/v1.4.2-jade-slate-teal.png)
+
+**Coral bands, Brick walls, and Checkerboard**
+
+![Version 1.4.2 menu preview in Maze with Coral bands, Brick walls, and Checkerboard selected](docs/playtests/v1.4.2-coral-brick-checkerboard.png)
+
+#### Verification
+
+All 22 JUnit tests passed. JavaFX checks opened all 27 combinations in Maze and verified that the preview and board reflected the selections. Tab kept the selected artwork and reset the score.
+
 ## Implemented and working properly
 
 The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:

@@ -5,6 +5,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -12,6 +13,7 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 import java.awt.Point;
+import java.util.List;
 
 /** Draws the snake board and updates the level, score, and round result shown to the player. */
 public class GameView {
@@ -57,6 +59,14 @@ public class GameView {
 
     /** Draws the snake from its continuous on-screen outline. */
     private final SnakeArtwork snakeArtwork;
+    /** Selected artwork for this session, including restarts. */
+    private final Appearance appearance;
+    /** Transparent gameplay layer above the stationary floor and walls. */
+    private Canvas actors;
+    /** Saved obstacle coordinates from the last background repaint. */
+    private List<Point> paintedWalls;
+    /** Cell size at which the stationary layer was last drawn. */
+    private double paintedSize;
 
     /** Faint halo behind the current pickup to separate it from the grid. */
     private static final Color COIN_HALO = Color.web("#B6E3CC", 0.16);
@@ -67,10 +77,33 @@ public class GameView {
      * @param game game model that supplies the board size, level, and score
      */
     public GameView(Game game) {
+        this(game, Appearance.DEFAULT);
+    }
+
+    /**
+     * Creates a view with the selected art.
+     * @param game round model
+     * @param appearance selected snake, walls and floor
+     */
+    GameView(Game game, Appearance appearance) {
         this.game = game;
+        this.appearance = appearance;
         boardWidth = game.getWidth() * game.getMultiplier();
         boardHeight = game.getHeight() * game.getMultiplier();
-        snakeArtwork = new SnakeArtwork(game.getWidth(), game.getHeight());
+        snakeArtwork = new SnakeArtwork(game.getWidth(), game.getHeight(), appearance.snake());
+    }
+
+    /**
+     * Builds the live board, separating the static artwork from the animated objects.
+     * @param snake starting snake
+     * @param coin starting pickup
+     * @param obstacle initial wall layout
+     * @return board and result overlays
+     */
+    StackPane makeBoard(Snake snake, Coin coin, Obstacle obstacle) {
+        actors = new Canvas(boardWidth, boardHeight);
+        makeScene(snake, coin, obstacle);
+        return new StackPane(gridCanvas, actors, gameOverLabel, gameWonLabel);
     }
 
     /**
@@ -82,7 +115,8 @@ public class GameView {
      */
     public void makeScene(Snake snek, Coin coin, Obstacle obstacle) {
         gridCanvas = new Canvas(boardWidth, boardHeight);
-        gc = gridCanvas.getGraphicsContext2D();
+        gc = (actors == null ? gridCanvas : actors).getGraphicsContext2D();
+        paintedWalls = null;
         drawGrid(coin, snek, obstacle);
 
         gameOverLabel = new Label("GAME OVER");
@@ -140,6 +174,10 @@ public class GameView {
             fullsize = false;
         }
 
+        if (actors != null) {
+            actors.setWidth(gridCanvas.getWidth());
+            actors.setHeight(gridCanvas.getHeight());
+        }
         gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
         gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
         drawGrid(coin, snek, obstacle);
@@ -168,8 +206,19 @@ public class GameView {
      */
     void drawGrid(Coin coin, Snake snek, Obstacle obstacle, Point nextHead, Direction nextDirection, double progress) {
         double cellSize = game.getMultiplier() * fullScale;
-        BoardArtwork.drawBackground(gc, game.getWidth(), game.getHeight(), cellSize);
-        BoardArtwork.drawWalls(gc, obstacle.getObstacles(), cellSize);
+        var walls = obstacle.getObstacles();
+        if (actors == null || paintedSize != cellSize || !walls.equals(paintedWalls)) {
+            var board = gridCanvas.getGraphicsContext2D();
+            BoardArtwork.drawBackground(board, game.getWidth(), game.getHeight(), cellSize, appearance.floor());
+            BoardArtwork.drawWalls(board, walls, cellSize, appearance.walls());
+            if (actors != null) {
+                paintedSize = cellSize;
+                paintedWalls = walls.stream().map(Point::new).toList();
+            }
+        }
+        if (actors != null) {
+            gc.clearRect(0, 0, actors.getWidth(), actors.getHeight());
+        }
 
         Point coinPosition = coin.getPos();
         double coinX = coinPosition.x * cellSize;
