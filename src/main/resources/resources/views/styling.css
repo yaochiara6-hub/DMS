@@ -21,7 +21,13 @@
     -fx-text-fill: #baf6d4;
 }
 
-#levelSelectorLabel {
+.previewFrame {
+    -fx-padding: 3;
+    -fx-background-color: #466662;
+    -fx-background-radius: 3;
+}
+
+.selectorLabel {
     -fx-font-size: 15;
     -fx-font-weight: bold;
     -fx-text-fill: #c6e7df;

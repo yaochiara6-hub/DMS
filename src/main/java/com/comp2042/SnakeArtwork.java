@@ -32,7 +32,9 @@ final class SnakeArtwork {
     private final int width;
     /** Board height in cells. */
     private final int height;
-    /** Texture mapper shared by all frames of this round. */
+    /** Selected appearance for the current round or preview. */
+    private final Appearance.SnakeStyle style;
+    /** Texture mapper used only by the Jade artwork. */
     private final SnakeSkin skin;
     /** Reusable horizontal coordinates of the unwrapped centerline. */
     private double[] x = new double[16];
@@ -46,9 +48,20 @@ final class SnakeArtwork {
      * @param height board height in cells
      */
     SnakeArtwork(int width, int height) {
+        this(width, height, Appearance.SnakeStyle.JADE);
+    }
+
+    /**
+     * Creates the renderer for the selected skin.
+     * @param width horizontal wrap period in cells
+     * @param height vertical wrap period in cells
+     * @param style selected snake artwork
+     */
+    SnakeArtwork(int width, int height, Appearance.SnakeStyle style) {
         this.width = width;
         this.height = height;
-        skin = new SnakeSkin(width, height);
+        this.style = style;
+        skin = style == Appearance.SnakeStyle.JADE ? new SnakeSkin(width, height) : null;
     }
 
     /**
@@ -71,9 +84,14 @@ final class SnakeArtwork {
         double tailTravel = grows ? 0 : progress;
         int headIndex = buildCenterline(snake.getBody(), head, direction, ahead, progress, tailTravel);
 
-        skin.draw(context, x, y, headIndex, cellSize);
+        if (skin != null) {
+            skin.draw(context, x, y, headIndex, cellSize);
+        }
         context.save();
         context.scale(cellSize, cellSize);
+        if (skin == null) {
+            drawFlatBody(context, headIndex);
+        }
         double angle = Math.toDegrees(Math.atan2(ahead.y - head.y, ahead.x - head.x));
         drawHead(context, x[headIndex], y[headIndex], angle);
         context.restore();
@@ -138,7 +156,34 @@ final class SnakeArtwork {
                 context.save();
                 context.translate(centerX + column * width, centerY + row * height);
                 context.rotate(angle);
-                paintFace(context);
+                switch (style) {
+                    case JADE -> paintFace(context);
+                    case PIXEL -> FlatSnakeArtwork.pixelFace(context);
+                    case CORAL -> FlatSnakeArtwork.coralFace(context);
+                }
+                context.restore();
+            }
+        }
+    }
+
+    /**
+     * Paints visible board copies using the same continuous coordinates as the textured skin.
+     * @param context drawing context in grid units
+     * @param last index of the visible head
+     */
+    private void drawFlatBody(GraphicsContext context, int last) {
+        double minX = x[0], maxX = x[0], minY = y[0], maxY = y[0];
+        for (int i = 1; i <= last; i++) {
+            minX = Math.min(minX, x[i]);
+            maxX = Math.max(maxX, x[i]);
+            minY = Math.min(minY, y[i]);
+            maxY = Math.max(maxY, y[i]);
+        }
+        for (int col = firstCopy(maxX + HEAD_EXTENT, width); col <= lastCopy(minX - HEAD_EXTENT, width); col++) {
+            for (int row = firstCopy(maxY + HEAD_EXTENT, height); row <= lastCopy(minY - HEAD_EXTENT, height); row++) {
+                context.save();
+                context.translate((double) col * width, (double) row * height);
+                FlatSnakeArtwork.body(context, x, y, last, style);
                 context.restore();
             }
         }
