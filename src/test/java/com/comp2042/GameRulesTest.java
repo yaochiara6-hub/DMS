@@ -21,11 +21,11 @@ class GameRulesTest {
 
     @Test
     void everyPowerUpHasItsOwnReachableRoll() {
-        assertEquals(GameController.PowerUpKind.GOLD, GameController.powerUpForRoll(1, true));
-        assertEquals(GameController.PowerUpKind.RAINBOW, GameController.powerUpForRoll(2, true));
-        assertEquals(GameController.PowerUpKind.BLUE, GameController.powerUpForRoll(3, true));
-        assertEquals(GameController.PowerUpKind.SILVER, GameController.powerUpForRoll(4, true));
-        assertEquals(GameController.PowerUpKind.NORMAL, GameController.powerUpForRoll(4, false));
+        assertEquals(CoinEffect.GOLD, GameController.powerUpForRoll(1, true));
+        assertEquals(CoinEffect.RAINBOW, GameController.powerUpForRoll(2, true));
+        assertEquals(CoinEffect.BLUE, GameController.powerUpForRoll(3, true));
+        assertEquals(CoinEffect.SILVER, GameController.powerUpForRoll(4, true));
+        assertEquals(CoinEffect.NORMAL, GameController.powerUpForRoll(4, false));
     }
 
     @Test

@@ -12,12 +12,6 @@ public class GoldCoin extends Coin {
      * @throws IllegalStateException if the board has no free cell
      */
     public GoldCoin(int x, int y, Snake snek, Obstacle obstacle) {
-        super(x, y, snek, obstacle, CoinSprites.GOLD);
-    }
-
-    /** {@return the fifteen points awarded for collecting this coin} */
-    public int getPoints() {
-        int points = 15;
-        return points;
+        super(x, y, snek, obstacle, CoinSprites.GOLD, CoinEffect.GOLD);
     }
 }

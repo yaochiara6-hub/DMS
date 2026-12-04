@@ -6,7 +6,7 @@
 
     <groupId>com.advancedsnake</groupId>
     <artifactId>snake-javafx</artifactId>
-    <version>1.4.2</version>
+    <version>1.4.3</version>
     <packaging>jar</packaging>
 
     <name>Advanced Snake (JavaFX)</name>

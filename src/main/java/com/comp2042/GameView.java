@@ -13,34 +13,27 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 import java.awt.Point;
-import java.util.List;
 
 /** Draws the snake board and updates the level, score, and round result shown to the player. */
 public class GameView {
 
     /** Canvas added to the game scene as the board. */
-    public Canvas gridCanvas;
+    private Canvas gridCanvas;
 
-    /** Drawing context for the board canvas, created in {@link #makeScene}. */
-    public GraphicsContext gc;
+    /** Drawing context for the layer containing the snake and current coin. */
+    private GraphicsContext actorGraphics;
 
     /** Overlay shown when a collision ends the round. */
-    public Label gameOverLabel;
+    private Label gameOverLabel;
 
     /** Overlay shown when the player reaches the level's goal. */
-    public Label gameWonLabel;
+    private Label gameWonLabel;
 
     /** Displays points and, in Maze, coins collected toward the goal. */
     private Label scoreLabel;
 
     /** Panel above the board containing the level goal and score. */
     private VBox hud;
-
-    /** Tracks whether the game over overlay is currently visible. */
-    private boolean gameOverVis = false;
-
-    /** Tracks whether the victory overlay is currently visible. */
-    private boolean gameWonVis = false;
 
     /** Source of the level rules, board dimensions, and score. */
     private final Game game;
@@ -63,8 +56,10 @@ public class GameView {
     private final Appearance appearance;
     /** Transparent gameplay layer above the stationary floor and walls. */
     private Canvas actors;
-    /** Saved obstacle coordinates from the last background repaint. */
-    private List<Point> paintedWalls;
+    /** Obstacle layout owner used for the last background repaint. */
+    private Obstacle paintedObstacle;
+    /** Layout revision used for the last background repaint. */
+    private long paintedLayoutRevision;
     /** Cell size at which the stationary layer was last drawn. */
     private double paintedSize;
 
@@ -101,23 +96,11 @@ public class GameView {
      * @return board and result overlays
      */
     StackPane makeBoard(Snake snake, Coin coin, Obstacle obstacle) {
-        actors = new Canvas(boardWidth, boardHeight);
-        makeScene(snake, coin, obstacle);
-        return new StackPane(gridCanvas, actors, gameOverLabel, gameWonLabel);
-    }
-
-    /**
-     * Creates the canvas, overlays, and score panel, then draws the starting board.
-     *
-     * @param snek snake to draw at its starting position
-     * @param coin first coin to display
-     * @param obstacle starting obstacle layout for the selected level
-     */
-    public void makeScene(Snake snek, Coin coin, Obstacle obstacle) {
         gridCanvas = new Canvas(boardWidth, boardHeight);
-        gc = (actors == null ? gridCanvas : actors).getGraphicsContext2D();
-        paintedWalls = null;
-        drawGrid(coin, snek, obstacle);
+        actors = new Canvas(boardWidth, boardHeight);
+        actorGraphics = actors.getGraphicsContext2D();
+        paintedObstacle = null;
+        drawGrid(coin, snake, obstacle);
 
         gameOverLabel = new Label("GAME OVER");
         gameOverLabel.setId("gameOverLabel");
@@ -140,9 +123,10 @@ public class GameView {
         hud = new VBox(6, levelBar, scoreLabel);
         hud.setId("gameHud");
         hud.setAlignment(Pos.CENTER);
+        return new StackPane(gridCanvas, actors, gameOverLabel, gameWonLabel);
     }
 
-    /** {@return the level goal and score panel created by {@link #makeScene}} */
+    /** {@return the level goal and score panel created by {@link #makeBoard}} */
     VBox getHud() {
         return hud;
     }
@@ -174,12 +158,13 @@ public class GameView {
             fullsize = false;
         }
 
-        if (actors != null) {
-            actors.setWidth(gridCanvas.getWidth());
-            actors.setHeight(gridCanvas.getHeight());
-        }
+        actors.setWidth(gridCanvas.getWidth());
+        actors.setHeight(gridCanvas.getHeight());
         gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
         gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
+        String resultStyle = fullScreen ? "-fx-font-size: 50;" : "-fx-font-size: 15;";
+        gameOverLabel.setStyle(resultStyle);
+        gameWonLabel.setStyle(resultStyle);
         drawGrid(coin, snek, obstacle);
     }
 
@@ -206,32 +191,29 @@ public class GameView {
      */
     void drawGrid(Coin coin, Snake snek, Obstacle obstacle, Point nextHead, Direction nextDirection, double progress) {
         double cellSize = game.getMultiplier() * fullScale;
-        var walls = obstacle.getObstacles();
-        if (actors == null || paintedSize != cellSize || !walls.equals(paintedWalls)) {
+        long layoutRevision = obstacle.getLayoutRevision();
+        if (paintedObstacle != obstacle || paintedLayoutRevision != layoutRevision || paintedSize != cellSize) {
             var board = gridCanvas.getGraphicsContext2D();
             BoardArtwork.drawBackground(board, game.getWidth(), game.getHeight(), cellSize, appearance.floor());
-            BoardArtwork.drawWalls(board, walls, cellSize, appearance.walls());
-            if (actors != null) {
-                paintedSize = cellSize;
-                paintedWalls = walls.stream().map(Point::new).toList();
-            }
+            BoardArtwork.drawWalls(board, obstacle.getObstacles(), cellSize, appearance.walls());
+            paintedObstacle = obstacle;
+            paintedLayoutRevision = layoutRevision;
+            paintedSize = cellSize;
         }
-        if (actors != null) {
-            gc.clearRect(0, 0, actors.getWidth(), actors.getHeight());
-        }
+        actorGraphics.clearRect(0, 0, actors.getWidth(), actors.getHeight());
 
         Point coinPosition = coin.getPos();
         double coinX = coinPosition.x * cellSize;
         double coinY = coinPosition.y * cellSize;
-        gc.setFill(COIN_HALO);
-        gc.fillOval(coinX + 0.04 * cellSize, coinY + 0.04 * cellSize, 0.92 * cellSize, 0.92 * cellSize);
+        actorGraphics.setFill(COIN_HALO);
+        actorGraphics.fillOval(coinX + 0.04 * cellSize, coinY + 0.04 * cellSize, 0.92 * cellSize, 0.92 * cellSize);
         double inset = 0.075 * cellSize;
         double coinSize = cellSize - 2 * inset;
-        gc.drawImage(coin.getImage(), coinX + inset, coinY + inset, coinSize, coinSize);
+        actorGraphics.drawImage(coin.getImage(), coinX + inset, coinY + inset, coinSize, coinSize);
 
         boolean moving = nextHead != null && progress > 0;
         boolean grows = moving && nextHead.equals(coinPosition);
-        snakeArtwork.draw(gc, snek, nextDirection, moving ? progress : 0, grows, cellSize);
+        snakeArtwork.draw(actorGraphics, snek, nextDirection, moving ? progress : 0, grows, cellSize);
     }
 
     /**
@@ -240,24 +222,12 @@ public class GameView {
      * @param snek snake whose state determines overlay visibility
      */
     public void gameOver(Snake snek) {
-        if (snek.getDead() && !gameOverVis) {
-            gameOverVis = true;
-            gameOverLabel.setVisible(true);
-        } else if (!snek.getDead() && gameOverVis) {
-            gameOverLabel.setVisible(false);
-            gameOverVis = false;
-        }
+        gameOverLabel.setVisible(snek.getDead());
     }
 
     /** Updates the victory overlay to reflect whether the level goal has been reached. */
     public void gameWon() {
-        if (game.gameWon() && !gameWonVis) {
-            gameWonVis = true;
-            gameWonLabel.setVisible(true);
-        } else if (!game.gameWon() && gameWonVis) {
-            gameWonVis = false;
-            gameWonLabel.setVisible(false);
-        }
+        gameWonLabel.setVisible(game.gameWon());
     }
 
     /** Refreshes the points display and includes coin progress for a level with a fixed goal. */

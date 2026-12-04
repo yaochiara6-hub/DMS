@@ -12,6 +12,8 @@ public class Coin {
     private final Point pos;
     /** Shared sprite for this coin's color. */
     private final Image image;
+    /** Gameplay rule applied when the snake collects this coin. */
+    private final CoinEffect effect;
 
     /**
      * Places a coin in a randomly selected cell clear of the snake and obstacles.
@@ -23,20 +25,21 @@ public class Coin {
      * @throws IllegalStateException if the board has no free cell
      */
     public Coin(int x, int y, Snake snek, Obstacle obstacle) {
-        this(x, y, snek, obstacle, CoinSprites.RED);
+        this(x, y, snek, obstacle, CoinSprites.RED, CoinEffect.NORMAL);
     }
 
     /**
-     * Places a coin with the given sprite in a randomly selected free cell.
+     * Places a coin with the given sprite and effect in a randomly selected free cell.
      *
      * @param x board width in cells
      * @param y board height in cells
      * @param snek snake whose head and body must be avoided
      * @param obstacle obstacle cells that must be avoided
      * @param image shared sprite for the coin's color
+     * @param effect rule applied when this coin is collected
      * @throws IllegalStateException if the board has no free cell
      */
-    Coin(int x, int y, Snake snek, Obstacle obstacle, Image image) {
+    Coin(int x, int y, Snake snek, Obstacle obstacle, Image image, CoinEffect effect) {
         List<Point> available = GridPositionPicker.availablePositions(
                 x, y, snek.getHead(), snek.getBody(), obstacle.getObstacles(), null);
         if (available.isEmpty()) {
@@ -44,6 +47,7 @@ public class Coin {
         }
         pos = available.get(new Random().nextInt(available.size()));
         this.image = image;
+        this.effect = effect;
     }
 
     /** {@return a copy of the coin's board coordinates} */
@@ -51,10 +55,21 @@ public class Coin {
         return new Point(pos);
     }
 
-    /** {@return the five points awarded for collecting a normal coin} */
+    /** {@return the score points awarded for collecting this coin} */
     public int getPoints() {
-        int points = 5;
-        return points;
+        return effect.points();
+    }
+
+    /**
+     * Applies this pickup's rule to the active round.
+     * @param game round rules and score
+     * @param snake snake that collected the coin
+     * @param obstacle board obstacles
+     * @param random source for any random part of the effect
+     * @return movement rate until the next pickup
+     */
+    double collect(Game game, Snake snake, Obstacle obstacle, Random random) {
+        return effect.collect(game, snake, obstacle, pos, random);
     }
 
     /** {@return the sprite used to draw this coin on the board} */

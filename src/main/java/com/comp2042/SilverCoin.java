@@ -12,12 +12,6 @@ public class SilverCoin extends Coin {
      * @throws IllegalStateException if the board has no free cell
      */
     public SilverCoin(int x, int y, Snake snek, Obstacle obstacle) {
-        super(x, y, snek, obstacle, CoinSprites.SILVER);
-    }
-
-    /** {@return the five points awarded for collecting this coin} */
-    public int getPoints() {
-        int points = 5;
-        return points;
+        super(x, y, snek, obstacle, CoinSprites.SILVER, CoinEffect.SILVER);
     }
 }

@@ -12,18 +12,11 @@ public class RainbowCoin extends Coin {
      * @throws IllegalStateException if the board has no free cell
      */
     public RainbowCoin(int x, int y, Snake snek, Obstacle obstacle) {
-        super(x, y, snek, obstacle, CoinSprites.RAINBOW);
-    }
-
-    /** {@return the five points awarded for collecting this coin} */
-    public int getPoints() {
-        int points = 5;
-        return points;
+        super(x, y, snek, obstacle, CoinSprites.RAINBOW, CoinEffect.RAINBOW);
     }
 
     /** {@return the increase in movement rate, in steps per second} */
     public double getSpeedBonus() {
-        double speedBonus = 5;
-        return speedBonus;
+        return CoinEffect.RAINBOW_SPEED_BONUS;
     }
 }

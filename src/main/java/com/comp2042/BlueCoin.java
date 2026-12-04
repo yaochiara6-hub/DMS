@@ -12,12 +12,6 @@ public class BlueCoin extends Coin {
      * @throws IllegalStateException if the board has no free cell
      */
     public BlueCoin(int x, int y, Snake snek, Obstacle obstacle) {
-        super(x, y, snek, obstacle, CoinSprites.BLUE);
-    }
-
-    /** {@return the five points awarded for collecting this coin} */
-    public int getPoints() {
-        int points = 5;
-        return points;
+        super(x, y, snek, obstacle, CoinSprites.BLUE, CoinEffect.BLUE);
     }
 }

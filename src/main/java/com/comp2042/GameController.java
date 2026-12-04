@@ -9,26 +9,12 @@ import java.awt.Point;
 import java.util.Random;
 
 /**
- * Runs one game session. Translates keyboard input into movement, applies
- * coin effects, and renders intermediate frames between grid steps.
+ * Runs one game session. Translates keyboard input into movement, coordinates
+ * pickups, and renders intermediate frames between grid steps.
  */
 public class GameController {
     /** Caps catch-up after a long pause in JavaFX pulses so the snake cannot skip many cells. */
     private static final double MAX_FRAME_GAP_SECONDS = 0.1;
-
-    /** The coin types available to the spawn logic. */
-    enum PowerUpKind {
-        /** Awards the gold coin's higher point value. */
-        GOLD,
-        /** Temporarily increases the movement rate. */
-        RAINBOW,
-        /** Allows the snake to wrap around the board edges. */
-        BLUE,
-        /** Creates obstacles when collected in Classic. */
-        SILVER,
-        /** The standard red coin with no special effect. */
-        NORMAL
-    }
 
     /** Snake for the current attempt, replaced on restart. */
     private Snake snek;
@@ -40,10 +26,10 @@ public class GameController {
     private final Game game;
     /** Window for this game session. */
     private final Stage stage;
-    /** Classpath location of the coin collection sound asset. */
-    private String coinSoundPath = "resources/views/res/coinSound.wav";
     /** Walls occupied by the current level or added by a silver coin. */
     private final Obstacle obstacle;
+    /** Random source for pickup effects and coin type selection. */
+    private final Random coinRandom = new Random();
 
     /** Direction of the step currently being displayed. */
     private KeyCode direction = KeyCode.LEFT;
@@ -61,15 +47,6 @@ public class GameController {
     private long lastPulse;
     /** Whether frame rendering and movement are active. */
     private boolean running;
-
-    /** Factor used by the legacy console bonus calculation. */
-    private int legacyScoreMultiplier = 2;
-
-    /** Prints the legacy bonus calculation without changing the score. */
-    private void calculateBonusScore() {
-        int bonus = game.getScorePoints() * legacyScoreMultiplier;
-        System.out.println("Bonus score: " + bonus);
-    }
 
     /**
      * Creates a session controller and sets up its movement timer.
@@ -147,7 +124,7 @@ public class GameController {
         }
 
         if (snek.move(movementDirection(direction), coin.getPos(), obstacle.getObstacles())) {
-            powerCoin();
+            stepRate = coin.collect(game, snek, obstacle, coinRandom);
             game.incScore();
             if (!game.gameWon()) {
                 newCoin();
@@ -199,15 +176,11 @@ public class GameController {
         if (event.getCode().equals(KeyCode.PLUS)) {
             gameView.scaleToFullscreen(true, stage, obstacle, snek, coin);
             drawCurrentFrame();
-            gameView.gameOverLabel.setStyle("-fx-font-size: 50;");
-            gameView.gameWonLabel.setStyle("-fx-font-size: 50;");
         }
 
         if (event.getCode().equals(KeyCode.MINUS)) {
             gameView.scaleToFullscreen(false, stage, obstacle, snek, coin);
             drawCurrentFrame();
-            gameView.gameOverLabel.setStyle("-fx-font-size: 15;");
-            gameView.gameWonLabel.setStyle("-fx-font-size: 15;");
         }
 
         if (event.getCode().equals(KeyCode.ESCAPE)) {
@@ -301,34 +274,13 @@ public class GameController {
     }
 
     /**
-     * Clears the previous coin's speed and border effects, applies the
-     * collected coin's effect, and adds its points to the score.
-     */
-    private void powerCoin() {
-        stepRate = game.getSpeed();
-        snek.ignoreBorders(false);
-        if (coin.getClass().equals(RainbowCoin.class)) {
-            RainbowCoin tempCoin = (RainbowCoin) coin;
-            stepRate += tempCoin.getSpeedBonus();
-        } else if (coin.getClass().equals(SilverCoin.class)){
-            Random rnd = new Random();
-            obstacle.newObstacles(snek, coin, rnd.nextInt(game.getWidth() * game.getHeight()/ 20) +3);
-            game.decMaxScore(obstacle.getObstacles().size());
-        } else if (coin.getClass().equals(BlueCoin.class)) {
-            snek.ignoreBorders(true);
-        }
-        game.addPoints(coin.getPoints());
-    }
-
-    /**
      * Places another collectible in a free cell. Only Classic can spawn a
      * silver coin, and only while its obstacle list is empty.
      */
     private void newCoin() {
         if (game.isPowerUp()) {
-            Random rnd = new Random();
-            boolean canSpawnSilver = game.getLevel() == Level.CLASSIC && obstacle.getObstacles().isEmpty();
-            PowerUpKind kind = powerUpForRoll(rnd.nextInt(12), canSpawnSilver);
+            boolean canSpawnSilver = game.getLevel() == Level.CLASSIC && obstacle.getObstacleCount() == 0;
+            CoinEffect kind = powerUpForRoll(coinRandom.nextInt(12), canSpawnSilver);
             coin = switch (kind) {
                 case GOLD -> new GoldCoin(game.getWidth(), game.getHeight(), snek, obstacle);
                 case RAINBOW -> new RainbowCoin(game.getWidth(), game.getHeight(), snek, obstacle);
@@ -348,13 +300,13 @@ public class GameController {
      * @param canSpawnSilver whether the current level and walls permit a silver coin
      * @return the selected coin type, or the standard coin for an unassigned roll
      */
-    static PowerUpKind powerUpForRoll(int roll, boolean canSpawnSilver) {
+    static CoinEffect powerUpForRoll(int roll, boolean canSpawnSilver) {
         return switch (roll) {
-            case 1 -> PowerUpKind.GOLD;
-            case 2 -> PowerUpKind.RAINBOW;
-            case 3 -> PowerUpKind.BLUE;
-            case 4 -> canSpawnSilver ? PowerUpKind.SILVER : PowerUpKind.NORMAL;
-            default -> PowerUpKind.NORMAL;
+            case 1 -> CoinEffect.GOLD;
+            case 2 -> CoinEffect.RAINBOW;
+            case 3 -> CoinEffect.BLUE;
+            case 4 -> canSpawnSilver ? CoinEffect.SILVER : CoinEffect.NORMAL;
+            default -> CoinEffect.NORMAL;
         };
     }
 }
