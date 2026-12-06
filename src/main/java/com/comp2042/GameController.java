@@ -116,29 +116,40 @@ public class GameController {
 
     /**
      * Advances a running round by one cell, handles any coin collected, and
-     * updates the score. A collision or victory stops the timer and draws the final board.
+     * updates round progress. Victory, a collision, or an exhausted move budget ends the round.
      */
     private void advanceRound() {
-        if (snek.getDead() || game.gameWon()) {
+        if (roundFinished()) {
             return;
         }
 
-        if (snek.move(movementDirection(direction), coin.getPos(), obstacle.getObstacles())) {
+        boolean collected = snek.move(movementDirection(direction), coin.getPos(), obstacle.getObstacles());
+        if (!snek.getDead()) {
+            game.recordMove();
+        }
+        if (collected) {
             stepRate = coin.collect(game, snek, obstacle, coinRandom);
             game.incScore();
-            if (!game.gameWon()) {
+            if (!roundFinished()) {
                 newCoin();
             }
+        }
+        if (collected || game.getLevel().hasMoveLimit()) {
             gameView.updateScoreLabel();
         }
 
-        if (snek.getDead() || game.gameWon()) {
+        if (roundFinished()) {
             stopAnimation();
             nextHead = null;
             gameView.drawGrid(coin, snek, obstacle);
             gameView.gameWon();
             gameView.gameOver(snek);
         }
+    }
+
+    /** {@return whether play has reached a terminal round state} */
+    private boolean roundFinished() {
+        return snek.getDead() || game.gameWon() || game.movesExhausted();
     }
 
     /**
@@ -150,7 +161,7 @@ public class GameController {
     public void handle(KeyEvent event) {
         KeyCode pressed = event.getCode();
         if (pressed.isArrowKey()) {
-            if (!snek.getDead() && !game.gameWon()) {
+            if (!roundFinished()) {
                 acceptTurn(pressed);
                 if (!running) {
                     if (!stepPlanned) {

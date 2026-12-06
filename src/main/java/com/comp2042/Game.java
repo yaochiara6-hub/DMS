@@ -17,6 +17,8 @@ public class Game {
     private final Level level;
     /** Coin target restored when the round restarts. */
     private final int initialCoinGoal;
+    /** Successful steps left in the current move-limited round. */
+    private int movesRemaining;
     /** Pixel size of each grid cell before full-screen scaling. */
     private double multiplier;
     /** Sum of the point values awarded for collected coins. */
@@ -75,6 +77,7 @@ public class Game {
         this.level = level;
         initialCoinGoal = level.initialCoinGoal(x * y - 2);
         coinGoal = initialCoinGoal;
+        movesRemaining = level.moveLimit();
         if (height > 50) {
             multiplier = 10;
         } else {
@@ -117,11 +120,29 @@ public class Game {
         return height;
     }
 
-    /** Clears collected coins and scored points and restores the original coin target. */
+    /** Clears round progress and restores the original coin target and move budget. */
     public void resetScore() {
         coinsCollected = 0;
         scorePoints = 0;
         coinGoal = initialCoinGoal;
+        movesRemaining = level.moveLimit();
+    }
+
+    /** Counts one successful step toward the move limit, if any moves remain. */
+    void recordMove() {
+        if (movesRemaining > 0) {
+            movesRemaining--;
+        }
+    }
+
+    /** {@return the number of remaining moves, or zero for an unlimited level} */
+    int getMovesRemaining() {
+        return movesRemaining;
+    }
+
+    /** {@return whether the last allowed move was used without reaching the coin goal} */
+    boolean movesExhausted() {
+        return level.hasMoveLimit() && movesRemaining == 0 && !gameWon();
     }
 
     /** {@return the level associated with the current round} */
