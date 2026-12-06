@@ -3,6 +3,7 @@ package com.comp2042;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Point;
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -100,6 +101,37 @@ class CoinEffectTest {
         assertTrue(snake.getBody().stream().noneMatch(walls::contains));
         assertEquals(initialGoal - expectedWalls, game.getCoinGoal());
         assertEquals(5, game.getScorePoints());
+    }
+
+    @Test
+    void silverPickupKeepsEveryOpenCellReachableFromTheHead() {
+        Game game = new Game(Level.CLASSIC);
+        Snake snake = new Snake(20, 20, false);
+        Obstacle obstacle = new Obstacle(20, 20);
+        Point coin = Direction.LEFT.stepFrom(snake.getHead());
+        assertTrue(snake.move(Direction.LEFT, coin, List.of()));
+
+        // In 1.4.3 this seed puts four walls around the open cell at (18, 16).
+        CoinEffect.SILVER.collect(game, snake, obstacle, coin, new Random(256));
+
+        var walls = new HashSet<>(obstacle.getObstacles());
+        assertFalse(walls.isEmpty());
+        var reachable = new HashSet<Point>();
+        var pending = new ArrayDeque<Point>();
+        Point head = snake.getHead();
+        reachable.add(head);
+        pending.add(head);
+        while (!pending.isEmpty()) {
+            Point cell = pending.remove();
+            for (Direction direction : Direction.values()) {
+                Point next = direction.stepFrom(cell);
+                if (next.x >= 0 && next.x < game.getWidth() && next.y >= 0 && next.y < game.getHeight()
+                        && !walls.contains(next) && reachable.add(next)) {
+                    pending.add(next);
+                }
+            }
+        }
+        assertEquals(game.getWidth() * game.getHeight() - walls.size(), reachable.size());
     }
 
     @Test
