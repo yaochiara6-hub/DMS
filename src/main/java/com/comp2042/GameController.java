@@ -18,7 +18,7 @@ public class GameController {
 
     /** Snake for the current attempt, replaced on restart. */
     private Snake snek;
-    /** Collectible currently on the board. */
+    /** Collectible currently on the board, or null when the snake fills every open cell. */
     private Coin coin;
     /** Renders the board and the round status. */
     private final GameView gameView;
@@ -105,7 +105,7 @@ public class GameController {
             direction = queuedDirection;
             queuedDirection = null;
         }
-        nextHead = snek.previewDestination(movementDirection(direction), coin.getPos(), obstacle.getObstacles());
+        nextHead = snek.previewDestination(movementDirection(direction), coinPosition(), obstacle.getObstacles());
         stepPlanned = true;
     }
 
@@ -123,7 +123,7 @@ public class GameController {
             return;
         }
 
-        boolean collected = snek.move(movementDirection(direction), coin.getPos(), obstacle.getObstacles());
+        boolean collected = snek.move(movementDirection(direction), coinPosition(), obstacle.getObstacles());
         if (!snek.getDead()) {
             game.recordMove();
         }
@@ -145,6 +145,11 @@ public class GameController {
             gameView.gameWon();
             gameView.gameOver(snek);
         }
+    }
+
+    /** {@return the collectible cell, or null when the board has no coin} */
+    private Point coinPosition() {
+        return coin == null ? null : coin.getPos();
     }
 
     /** {@return whether play has reached a terminal round state} */
@@ -285,10 +290,15 @@ public class GameController {
     }
 
     /**
-     * Places another collectible in a free cell. Only Classic can spawn a
-     * silver coin, and only while its obstacle list is empty.
+     * Places another collectible when a free cell is available.
+     * Silver coins can spawn on a Classic board with no obstacles.
      */
     private void newCoin() {
+        int occupied = snek.occupiedCellCount() + obstacle.getObstacleCount();
+        if (occupied == game.getWidth() * game.getHeight()) {
+            coin = null;
+            return;
+        }
         if (game.isPowerUp()) {
             boolean canSpawnSilver = game.getLevel() == Level.CLASSIC && obstacle.getObstacleCount() == 0;
             CoinEffect kind = powerUpForRoll(coinRandom.nextInt(12), canSpawnSilver);

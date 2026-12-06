@@ -178,7 +178,7 @@ public class GameView {
     /**
      * Clears and repaints the board with the current coin, snake, and obstacles.
      *
-     * @param coin current coin and its grid position
+     * @param coin current coin, or {@code null} when all cells are occupied
      * @param snek snake and its current head and body positions
      * @param obstacle obstacle cells to draw
      */
@@ -189,7 +189,7 @@ public class GameView {
     /**
      * Draws the current board with the snake partially advanced along its next step.
      *
-     * @param coin current coin and its grid position
+     * @param coin current coin, or {@code null} when all cells are occupied
      * @param snek snake and its last committed positions
      * @param obstacle obstacle cells to draw
      * @param nextHead next legal landing cell, or {@code null} to draw the committed positions
@@ -209,14 +209,16 @@ public class GameView {
         }
         actorGraphics.clearRect(0, 0, actors.getWidth(), actors.getHeight());
 
-        Point coinPosition = coin.getPos();
-        double coinX = coinPosition.x * cellSize;
-        double coinY = coinPosition.y * cellSize;
-        actorGraphics.setFill(COIN_HALO);
-        actorGraphics.fillOval(coinX + 0.04 * cellSize, coinY + 0.04 * cellSize, 0.92 * cellSize, 0.92 * cellSize);
-        double inset = 0.075 * cellSize;
-        double coinSize = cellSize - 2 * inset;
-        actorGraphics.drawImage(coin.getImage(), coinX + inset, coinY + inset, coinSize, coinSize);
+        Point coinPosition = coin == null ? null : coin.getPos();
+        if (coinPosition != null) {
+            double coinX = coinPosition.x * cellSize;
+            double coinY = coinPosition.y * cellSize;
+            actorGraphics.setFill(COIN_HALO);
+            actorGraphics.fillOval(coinX + 0.04 * cellSize, coinY + 0.04 * cellSize, 0.92 * cellSize, 0.92 * cellSize);
+            double inset = 0.075 * cellSize;
+            double coinSize = cellSize - 2 * inset;
+            actorGraphics.drawImage(coin.getImage(), coinX + inset, coinY + inset, coinSize, coinSize);
+        }
 
         boolean moving = nextHead != null && progress > 0;
         boolean grows = moving && nextHead.equals(coinPosition);

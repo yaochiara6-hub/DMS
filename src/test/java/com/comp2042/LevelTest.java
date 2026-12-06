@@ -17,24 +17,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LevelTest {
     @Test
-    void mazeWinsAtTenCoinsRegardlessOfPoints() {
+    void mazeHasNoCoinGoalAndRestartsWithZeroPoints() {
         Game game = new Game(Level.MAZE);
 
-        assertEquals(10, game.getCoinGoal());
-        game.addPoints(100);
-        for (int i = 0; i < 9; i++) {
+        assertEquals(0, game.getCoinGoal());
+        assertEquals("Survive", game.getLevel().goalText());
+        for (int i = 0; i < 400; i++) {
             game.incScore();
+            game.addPoints(5);
+            assertFalse(game.gameWon());
         }
-        assertEquals(9, game.getCoinsCollected());
-        assertFalse(game.gameWon());
-
-        game.incScore();
-        assertEquals(10, game.getCoinsCollected());
-        assertTrue(game.gameWon());
+        assertEquals(2_000, game.getScorePoints());
 
         game.resetScore();
         assertEquals(Level.MAZE, game.getLevel());
-        assertEquals(10, game.getCoinGoal());
+        assertEquals(0, game.getCoinGoal());
         assertEquals(0, game.getCoinsCollected());
         assertEquals(0, game.getScorePoints());
         assertFalse(game.gameWon());

@@ -11,7 +11,7 @@ public class Game {
     private int height;
     /** Number of coins picked up in the current round, regardless of their point values. */
     private int coinsCollected;
-    /** Number of coins currently required to win the round. */
+    /** Number of coins currently required to win the round, or zero in Maze. */
     private int coinGoal;
     /** Level selected when the round was created. */
     private final Level level;
@@ -91,21 +91,21 @@ public class Game {
      * @return whether the count of collected coins has reached the win target
      */
     public boolean gameWon() {
-        return coinsCollected >= coinGoal;
+        return level.hasCoinGoal() && coinsCollected >= coinGoal;
     }
 
-    /** Counts one collected coin toward the win target. */
+    /** Records one collected coin. */
     public void incScore() {
         coinsCollected++;
     }
 
     /**
-     * Reduces Classic's coin target when obstacles occupy cells. A fixed level target stays the same.
+     * Counts the cells occupied by new obstacles toward Classic's board-filling goal.
      *
      * @param num number of cells newly occupied by obstacles
      */
     public void decMaxScore(int num) {
-        if (!level.hasFixedCoinGoal()) {
+        if (level == Level.CLASSIC) {
             coinGoal -= num;
         }
     }
@@ -155,7 +155,7 @@ public class Game {
         return coinsCollected;
     }
 
-    /** {@return the current number of coins required to win the round} */
+    /** {@return the current number of coins required to win, or zero in Maze} */
     int getCoinGoal() {
         return coinGoal;
     }
