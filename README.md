@@ -158,6 +158,14 @@ The JUnit suite covers direction changes, power-up selection, grid placement, sc
 .\mvnw.cmd -B test
 ~~~
 
+On a desktop with a display, include the JavaFX integration tests with the following command.
+
+~~~powershell
+.\mvnw.cmd -B "-Dsnake.uiTests=true" test
+~~~
+
+The Classic integration test uses a nearly full 2 × 2 board with one possible coin position. It drives the final move through the keyboard and animation loop, verifies the victory overlay and frozen snake, then verifies that Tab starts a playable round.
+
 Version 1.3 passed **20 JUnit tests**, including 10 new movement tests. Automated JavaFX checks opened both levels, verified a Maze wall collision, and exercised Maze victory after 10 controlled pickups followed by a Tab reset.
 
 | Manual check on version 1.2 | Observed result |
@@ -176,7 +184,7 @@ The version 1.3.2 playtest showed a gap underneath the join between the tail and
 
 [Full game frame at 0:00.90](docs/playtests/v1.3.2-tail-body-gap-frame.png)
 
-The earlier Classic manual check covered normal play up to 140 points. Its full-board win condition remains unverified by manual play.
+The earlier Classic manual check covered normal play up to 140 points. The desktop integration test verifies full-board victory on a controlled 2 × 2 board.
 
 ## Features not implemented
 
