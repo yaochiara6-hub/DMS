@@ -34,6 +34,8 @@ The project was built and run on Windows with **JDK 25**. You can check your Jav
 
 Choose a level and click **Start**. Press an arrow key to start moving. Use **P** to pause and an arrow key to resume. Press **Tab** to restart the current level or **Esc** to return to the menu.
 
+Use **F11** to switch between fullscreen and windowed mode. The **How to Play** button on the main menu lists the controls, coin effects, and goals for all three modes.
+
 ## Changes by branch
 
 ### Version 1.0 — Gameplay fixes
@@ -157,6 +159,14 @@ All 30 JUnit tests passed. The [pickup tests](src/test/java/com/comp2042/CoinEff
 - **Classic final pickup** now has a desktop regression test. It exercises a full board through the real keyboard and animation loop and checks the victory overlay, stopped movement and Tab reset.
 
 All 38 tests passed with the desktop tests enabled. The Sprint checks cover the last allowed move, pause, exhaustion, and reset. JavaFX also opened all three levels through the menu and verified that the move counter appears only in Sprint Maze.
+
+### Version 1.5.1 — Play guide and endless Maze
+
+- **How to Play** opens a scrollable English guide from the main menu. It explains movement, the three modes, all five coin types, and keyboard controls. The live preview responds to the separate Snake, Walls, and Floor selectors. [Guide layout](src/main/resources/resources/views/HowToPlay.fxml)
+- **Maze** is now an endless survival mode on the fixed wall layout. Coins award points and grow the snake. The HUD shows the score, and a collision ends the round. When every open cell is occupied, the game continues without spawning another coin. [Game rules](src/main/java/com/comp2042/Game.java)
+- **Keyboard controls** are easier to find and use. A loss displays **Tab to RESTART** and **Esc to EXIT**. **F11** toggles fullscreen on key release, which avoids repeated toggles when held. [Game view](src/main/java/com/comp2042/GameView.java) · [Game controller](src/main/java/com/comp2042/GameController.java)
+
+All 44 tests passed with JavaFX desktop testing enabled. The Maze tests exercise the tenth and eleventh pickups, the score display, Tab reset, and a full board. The desktop suite also covers the guide and loss overlays. [Maze survival tests](src/test/java/com/comp2042/MazeSurvivalUiTest.java)
 
 ## Implemented and working properly
 

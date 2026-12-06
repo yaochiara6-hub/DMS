@@ -189,20 +189,38 @@ public class GameController {
             event.consume();
         }
 
-        if (event.getCode().equals(KeyCode.PLUS)) {
-            gameView.scaleToFullscreen(true, stage, obstacle, snek, coin);
-            drawCurrentFrame();
+        if (pressed == KeyCode.PLUS) {
+            setFullscreen(true);
         }
 
-        if (event.getCode().equals(KeyCode.MINUS)) {
-            gameView.scaleToFullscreen(false, stage, obstacle, snek, coin);
-            drawCurrentFrame();
+        if (pressed == KeyCode.MINUS) {
+            setFullscreen(false);
         }
 
         if (event.getCode().equals(KeyCode.ESCAPE)) {
             Main.getViewManager().getPrimaryStage().show();
             stage.close();
         }
+    }
+
+    /**
+     * Toggles full screen when F11 is released so holding the key switches only once.
+     * @param event key release dispatched by the game scene
+     */
+    void handleKeyRelease(KeyEvent event) {
+        if (event.getCode() == KeyCode.F11) {
+            setFullscreen(!stage.isFullScreen());
+            event.consume();
+        }
+    }
+
+    /**
+     * Changes the display size and redraws the current animation frame.
+     * @param fullscreen whether to enter full screen
+     */
+    private void setFullscreen(boolean fullscreen) {
+        gameView.scaleToFullscreen(fullscreen, stage, obstacle, snek, coin);
+        drawCurrentFrame();
     }
 
     /**

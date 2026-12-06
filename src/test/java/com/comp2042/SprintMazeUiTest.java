@@ -48,6 +48,7 @@ class SprintMazeUiTest {
                 assertEquals(0, round.game().getMovesRemaining());
                 assertTrue(round.game().gameWon());
                 assertFalse(round.label("#gameOverLabel").isVisible());
+                assertFalse(round.label("#lossControls").getParent().isVisible());
                 assertEquals(landing, round.snake().getHead());
                 assertSame(round.coin(), activeCoin(round.controller()));
                 press(round.stage(), KeyCode.UP);
@@ -93,6 +94,9 @@ class SprintMazeUiTest {
                 assertFalse(round.snake().getDead());
                 assertFalse(round.label("#gameWonLabel").isVisible());
                 assertEquals("OUT OF MOVES", round.label("#gameOverLabel").getText());
+                Label controls = round.label("#lossControls");
+                assertEquals("Tab to RESTART\nEsc to EXIT", controls.getText());
+                assertTrue(controls.getParent().isVisible());
                 assertTrue(round.label("#movesRemainingLabel").getText().endsWith(" 0"));
                 press(round.stage(), KeyCode.UP);
                 return null;
@@ -107,6 +111,7 @@ class SprintMazeUiTest {
                 assertEquals(0, round.game().getCoinsCollected());
                 assertEquals(Level.SPRINT_MAZE.startingObstacles(), round.walls().getObstacles());
                 assertFalse(round.label("#gameOverLabel").isVisible());
+                assertFalse(round.label("#lossControls").getParent().isVisible());
                 assertFalse(round.label("#gameWonLabel").isVisible());
                 assertTrue(round.label("#movesRemainingLabel").getText().endsWith(" " + MOVE_BUDGET));
                 return null;

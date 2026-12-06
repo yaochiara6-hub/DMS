@@ -5,10 +5,12 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
@@ -23,13 +25,13 @@ public class GameView {
     /** Drawing context for the layer containing the snake and current coin. */
     private GraphicsContext actorGraphics;
 
-    /** Overlay shown when a collision ends the round. */
+    /** Title of the overlay shown after a loss. */
     private Label gameOverLabel;
 
     /** Overlay shown when the player reaches the level's goal. */
     private Label gameWonLabel;
 
-    /** Displays points and, in Maze, coins collected toward the goal. */
+    /** Displays points and, in Sprint Maze, progress toward the coin target. */
     private Label scoreLabel;
     /** Displays the remaining steps in a move-limited round. */
     private Label movesRemainingLabel;
@@ -108,6 +110,17 @@ public class GameView {
         gameOverLabel.setId("gameOverLabel");
         gameOverLabel.setVisible(false);
 
+        Label lossControls = new Label("Tab to RESTART\nEsc to EXIT");
+        lossControls.setId("lossControls");
+        lossControls.setTextAlignment(TextAlignment.CENTER);
+        lossControls.setLineSpacing(3);
+        VBox gameOverPanel = new VBox(8, gameOverLabel, lossControls);
+        gameOverPanel.setId("gameOverPanel");
+        gameOverPanel.setAlignment(Pos.CENTER);
+        gameOverPanel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        gameOverPanel.visibleProperty().bind(gameOverLabel.visibleProperty());
+        gameOverPanel.managedProperty().bind(gameOverPanel.visibleProperty());
+
         gameWonLabel = new Label("YOU WON!");
         gameWonLabel.setId("gameWonLabel");
         gameWonLabel.setVisible(false);
@@ -130,7 +143,7 @@ public class GameView {
             hud.getChildren().add(movesRemainingLabel);
         }
         updateScoreLabel();
-        return new StackPane(gridCanvas, actors, gameOverLabel, gameWonLabel);
+        return new StackPane(gridCanvas, actors, gameOverPanel, gameWonLabel);
     }
 
     /** {@return the level goal and score panel created by {@link #makeBoard}} */
