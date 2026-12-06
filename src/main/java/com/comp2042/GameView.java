@@ -31,6 +31,8 @@ public class GameView {
 
     /** Displays points and, in Maze, coins collected toward the goal. */
     private Label scoreLabel;
+    /** Displays the remaining steps in a move-limited round. */
+    private Label movesRemainingLabel;
 
     /** Panel above the board containing the level goal and score. */
     private VBox hud;
@@ -114,7 +116,6 @@ public class GameView {
         levelGoalLabel.setId("levelGoalLabel");
         scoreLabel = new Label();
         scoreLabel.setId("scoreLabel");
-        updateScoreLabel();
 
         Label versionLabel = new Label(Main.versionLabel());
         versionLabel.setId("buildVersionLabel");
@@ -123,6 +124,12 @@ public class GameView {
         hud = new VBox(6, levelBar, scoreLabel);
         hud.setId("gameHud");
         hud.setAlignment(Pos.CENTER);
+        if (game.getLevel().hasMoveLimit()) {
+            movesRemainingLabel = new Label();
+            movesRemainingLabel.setId("movesRemainingLabel");
+            hud.getChildren().add(movesRemainingLabel);
+        }
+        updateScoreLabel();
         return new StackPane(gridCanvas, actors, gameOverLabel, gameWonLabel);
     }
 
@@ -217,12 +224,14 @@ public class GameView {
     }
 
     /**
-     * Updates the game over overlay to reflect whether the snake has collided.
+     * Updates the game over overlay after a collision or when the move budget runs out.
      *
      * @param snek snake whose state determines overlay visibility
      */
     public void gameOver(Snake snek) {
-        gameOverLabel.setVisible(snek.getDead());
+        boolean ranOutOfMoves = game.movesExhausted();
+        gameOverLabel.setText(ranOutOfMoves ? "OUT OF MOVES" : "GAME OVER");
+        gameOverLabel.setVisible(snek.getDead() || ranOutOfMoves);
     }
 
     /** Updates the victory overlay to reflect whether the level goal has been reached. */
@@ -230,13 +239,16 @@ public class GameView {
         gameWonLabel.setVisible(game.gameWon());
     }
 
-    /** Refreshes the points display and includes coin progress for a level with a fixed goal. */
+    /** Refreshes points, coin progress and the move budget where applicable. */
     public void updateScoreLabel() {
         String score = "Score: " + game.getScorePoints();
         if (game.getLevel().hasFixedCoinGoal()) {
             score += "    Coins: " + game.getCoinsCollected() + "/" + game.getCoinGoal();
         }
         scoreLabel.setText(score);
+        if (movesRemainingLabel != null) {
+            movesRemainingLabel.setText("Moves left: " + game.getMovesRemaining());
+        }
     }
 
 }

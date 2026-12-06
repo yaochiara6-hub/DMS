@@ -1,6 +1,8 @@
 package com.comp2042;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.awt.Point;
 import java.util.ArrayDeque;
@@ -10,6 +12,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LevelTest {
@@ -68,9 +71,10 @@ class LevelTest {
         assertEquals(mazeLayout, obstacles.getObstacles());
     }
 
-    @Test
-    void mazeLeavesAllOpenCellsConnectedToTheStartingPosition() {
-        List<Point> layout = Level.MAZE.startingObstacles();
+    @ParameterizedTest
+    @EnumSource(names = {"MAZE", "SPRINT_MAZE"})
+    void mazeLeavesAllOpenCellsConnectedToTheStartingPosition(Level level) {
+        List<Point> layout = level.startingObstacles();
         Set<Point> walls = new HashSet<>(layout);
         Point start = new Point(10, 10);
         assertEquals(layout.size(), walls.size());
@@ -92,6 +96,42 @@ class LevelTest {
             }
         }
         assertEquals(20 * 20 - walls.size(), reachable.size());
+    }
+
+    @Test
+    void sprintMoveBudgetEndsTheRoundAndResetsWithProgress() {
+        Game sprint = new Game(Level.SPRINT_MAZE);
+        assertEquals(5, sprint.getCoinGoal());
+        assertEquals(120, sprint.getMovesRemaining());
+        assertNotEquals(Level.MAZE.startingObstacles(), Level.SPRINT_MAZE.startingObstacles());
+        sprint.incScore();
+        sprint.addPoints(5);
+        for (int move = 1; move < 120; move++) {
+            sprint.recordMove();
+        }
+        assertEquals(1, sprint.getMovesRemaining());
+        assertFalse(sprint.movesExhausted());
+
+        sprint.recordMove();
+        assertTrue(sprint.movesExhausted());
+        sprint.recordMove();
+        assertEquals(0, sprint.getMovesRemaining());
+
+        sprint.resetScore();
+        assertEquals(120, sprint.getMovesRemaining());
+        assertEquals(0, sprint.getScorePoints());
+        assertEquals(0, sprint.getCoinsCollected());
+        assertFalse(sprint.movesExhausted());
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"CLASSIC", "MAZE"})
+    void existingLevelsHaveNoMoveLimit(Level level) {
+        Game game = new Game(level);
+        for (int move = 0; move < 121; move++) {
+            game.recordMove();
+        }
+        assertFalse(game.movesExhausted());
     }
 
     private static boolean isOnBoard(Point point) {

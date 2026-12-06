@@ -32,7 +32,7 @@ The project was built and run on Windows with **JDK 25**. You can check your Jav
    .\mvnw.cmd javafx:run
    ~~~
 
-Select **Classic** or **Maze** and click **Start**. Press an arrow key to start moving. Use **P** to pause and an arrow key to resume. Press **Tab** to restart the current level or **Esc** to return to the menu.
+Choose a level and click **Start**. Press an arrow key to start moving. Use **P** to pause and an arrow key to resume. Press **Tab** to restart the current level or **Esc** to return to the menu.
 
 ## Changes by branch
 
@@ -150,6 +150,14 @@ All 22 JUnit tests passed. JavaFX checks opened all 27 combinations in Maze and 
 
 All 30 JUnit tests passed. The [pickup tests](src/test/java/com/comp2042/CoinEffectTest.java) cover scoring, speed and wrapping expiry, and silver wall placement and score targets. The [obstacle tests](src/test/java/com/comp2042/ObstacleTest.java) cover snapshot isolation, wall limits, and redraw invalidation.
 
+### Version 1.5.0 — Sprint Maze and Classic regression fixes
+
+- **Sprint Maze** asks the player to collect five coins in 120 successful moves on a distinct wall layout. The HUD shows the remaining moves. The fifth coin can win on the last move. Running out of moves with fewer than five coins ends the round. Pause keeps the budget, and Tab resets it along with the score and map.
+- **Classic silver walls** now pass a connectivity check before placement. A seeded regression reproduces a formerly isolated empty cell and verifies that every open cell remains connected to the snake's head by ordinary grid moves.
+- **Classic final pickup** now has a desktop regression test. It exercises a full board through the real keyboard and animation loop and checks the victory overlay, stopped movement and Tab reset.
+
+All 38 tests passed with the desktop tests enabled. The Sprint checks cover the last allowed move, pause, exhaustion, and reset. JavaFX also opened all three levels through the menu and verified that the move counter appears only in Sprint Maze.
+
 ## Implemented and working properly
 
 The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:
@@ -188,7 +196,7 @@ The earlier Classic manual check covered normal play up to 140 points. The deskt
 
 ## Features not implemented
 
-The game has two independently playable levels. Players switch levels from the start menu. Automatic progression between levels is outside the project scope.
+Players switch between Classic, Maze and Sprint Maze from the start menu. Automatic progression between levels is outside the project scope.
 
 ## New Java classes
 

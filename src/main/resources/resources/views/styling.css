@@ -99,7 +99,7 @@
     -fx-padding: 10 12;
 }
 
-#levelGoalLabel {
+#levelGoalLabel, #movesRemainingLabel {
     -fx-font-size: 15;
     -fx-font-weight: bold;
     -fx-text-fill: #d1ebe4;
