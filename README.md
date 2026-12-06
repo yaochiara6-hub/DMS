@@ -36,6 +36,8 @@ Choose a level and click **Start**. Press an arrow key to start moving. Use **P*
 
 ## Changes by branch
 
+**Version 1.5.1 branch summary.** The `version-1.5.1` branch adds a How to Play guide, makes Maze an endless survival mode with a score-only display, and adds Tab and Esc prompts after a loss. F11 toggles fullscreen. All 44 tests passed with JavaFX desktop testing enabled. [Full version notes](https://github.com/yaochiara6-hub/DMS/blob/version-1.5.1/README.md#version-151--play-guide-and-endless-maze) · [Pull Request #13](https://github.com/yaochiara6-hub/DMS/pull/13)
+
 ### Version 1.0 — Gameplay fixes
 
 The gameplay fixes were first committed on [version-1.0](https://github.com/yaochiara6-hub/DMS/tree/version-1.0) in commit [874c6e1](https://github.com/yaochiara6-hub/DMS/commit/874c6e18e03cf524b5fb5808774b2c5e90ca8032). Version 1.1 carried them forward and documented them.
