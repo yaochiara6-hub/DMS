@@ -11,26 +11,28 @@ A JavaFX Snake game maintained and extended for the COMP2042 Software Maintenanc
 
 ## Compilation instructions
 
-The project was built and run on Windows with **JDK 25**. You can check your Java installation with `java -version`. The Maven Wrapper downloads Maven and the project dependencies on its first run.
+Use **JDK 25** with `java` on your PATH. Check the version with `java -version`. The Maven Wrapper downloads Maven, JavaFX, and the test dependencies on its first run.
 
-1. In GitHub Desktop, select **main** and open a terminal in the project folder. To clone the stable branch from PowerShell, run the following commands.
+1. Open a PowerShell terminal in the extracted project folder, where `pom.xml` is located. To clone the GitHub version instead, run these commands.
 
    ~~~powershell
    git clone --branch main https://github.com/yaochiara6-hub/DMS.git
    cd DMS
    ~~~
 
-2. Compile the project:
+2. Compile and package the project.
 
    ~~~powershell
-   .\mvnw.cmd -B compile
+   .\mvnw.cmd -B clean package
    ~~~
 
-3. Launch the game:
+3. Launch the packaged game.
 
    ~~~powershell
-   .\mvnw.cmd javafx:run
+   java -jar target\snake-javafx.jar
    ~~~
+
+   For development, run `.\mvnw.cmd javafx:run` from the project folder.
 
 Choose a level and click **Start**. Press an arrow key to start moving. Use **P** to pause and an arrow key to resume. Press **Tab** to restart the current level or **Esc** to return to the menu.
 
@@ -170,7 +172,19 @@ All 44 tests passed with JavaFX desktop testing enabled. The Maze tests exercise
 
 ## Implemented and working properly
 
-The JUnit suite covers direction changes, power-up selection, grid placement, scoring, level rules, and snake movement. Run it from the project folder:
+- **Classic** uses a board-filling goal. Silver coins can add walls, adjusting the goal while keeping open cells connected.
+- **Maze** is an endless survival mode with fixed walls and a score display. Each pickup adds points and grows the snake.
+- **Sprint Maze** uses a separate maze layout and gives the player 120 moves to collect five coins. The HUD shows progress and remaining moves.
+- **Appearance and help** offer independent snake, wall, and floor styles with a live preview, plus the **How to Play** guide, pause and restart controls, and fullscreen switching.
+- **Packaged launch** uses a plain Java entry point so the bundled JAR can open the game with `java -jar`. [Launcher](src/main/java/com/comp2042/Launcher.java)
+
+### Design and source documentation
+
+The single responsibility principle separates movement and collision rules in `Snake` from painting and HUD updates in `GameView`. This allows the grid rules to be tested in JUnit without JavaFX. `Coin` delegates point values and pickup effects to `CoinEffect`, so a temporary speed or wrap effect can be tested independently of the animation loop. `Obstacle` keeps its internal wall coordinates private and returns copies to callers. The submission archive includes the class diagram in `Design.pdf` and the generated reference in `Javadoc/index.html`.
+
+### Test plan and results
+
+Run the JUnit suite from the project folder.
 
 ~~~powershell
 .\mvnw.cmd -B test
@@ -179,12 +193,19 @@ The JUnit suite covers direction changes, power-up selection, grid placement, sc
 On a desktop with a display, include the JavaFX integration tests with the following command.
 
 ~~~powershell
-.\mvnw.cmd -B "-Dsnake.uiTests=true" test
+.\mvnw.cmd -B "-Dsnake.uiTests=true" clean package
 ~~~
 
-The Classic integration test uses a nearly full 2 × 2 board with one possible coin position. It drives the final move through the keyboard and animation loop, verifies the victory overlay and frozen snake, then verifies that Tab starts a playable round.
+The Windows run passed **44 tests** with zero failures or skips.
 
-Version 1.3 passed **20 JUnit tests**, including 10 new movement tests. Automated JavaFX checks opened both levels, verified a Maze wall collision, and exercised Maze victory after 10 controlled pickups followed by a Tab reset.
+| Scenario | Expected result | Test |
+| --- | --- | --- |
+| Ordinary movement, growth, and invalid turns | Ordinary moves release the tail, pickups grow the body, and an immediate reversal is rejected. | [SnakeMovementTest](src/test/java/com/comp2042/SnakeMovementTest.java) · [GameRulesTest](src/test/java/com/comp2042/GameRulesTest.java) |
+| Walls, body collisions, and edge wrapping | A collision leaves the last valid positions intact. Wrapped moves check the landing cell. | [SnakeMovementTest](src/test/java/com/comp2042/SnakeMovementTest.java) |
+| Coin effects, wall placement, and unavailable cells | Speed and wrap bonuses expire on the next pickup. Silver walls keep open cells connected. A full or invalid grid returns no available cells. | [CoinEffectTest](src/test/java/com/comp2042/CoinEffectTest.java) · [GridPositionPickerTest](src/test/java/com/comp2042/GridPositionPickerTest.java) |
+| Final Classic pickup and Maze survival | Classic wins on the last free cell. Maze keeps moving after the tenth and eleventh pickups and after filling the board. | [ClassicFinalPickupTest](src/test/java/com/comp2042/ClassicFinalPickupTest.java) · [MazeSurvivalUiTest](src/test/java/com/comp2042/MazeSurvivalUiTest.java) |
+| Sprint Maze's final move, loss prompts, and reset | The last move can win. An exhausted round shows the loss prompts, and Tab restores the original budget. | [SprintMazeUiTest](src/test/java/com/comp2042/SprintMazeUiTest.java) |
+| Menu, preview, guide, and fullscreen | Artwork choices carry into play, the guide opens and scrolls, and F11 toggles fullscreen once per key release. | [AppearanceMenuUiTest](src/test/java/com/comp2042/AppearanceMenuUiTest.java) · [HowToPlayUiTest](src/test/java/com/comp2042/HowToPlayUiTest.java) · [FullscreenShortcutUiTest](src/test/java/com/comp2042/FullscreenShortcutUiTest.java) |
 
 | Manual check on version 1.2 | Observed result |
 | --- | --- |
@@ -193,6 +214,8 @@ Version 1.3 passed **20 JUnit tests**, including 10 new movement tests. Automate
 | Press Tab in Maze | The score and coin count reset while the original walls stayed in place. |
 
 ## Implemented but not working properly
+
+The v1.5.1 test run passed the gameplay, restart, and interface scenarios in the test plan. The historical playtests below record the earlier rendering and performance issues and the changes made to address them.
 
 During a manual playtest of version 1.3, the player noticed a brief pause just before the snake collected a coin and a low frame rate during play. No frame rate measurement was recorded, and the cause remains unconfirmed.
 
@@ -206,7 +229,7 @@ The earlier Classic manual check covered normal play up to 140 points. The deskt
 
 ## Features not implemented
 
-Players switch between Classic, Maze and Sprint Maze from the start menu. Automatic progression between levels is outside the project scope.
+Players switch between Classic, Maze and Sprint Maze from the start menu. Automatic progression was left out so each mode can be played independently and retains its own rules and restart behavior.
 
 ## New Java classes
 
@@ -214,14 +237,21 @@ Players switch between Classic, Maze and Sprint Maze from the start menu. Automa
 | --- | --- | --- |
 | 1.0, carried into 1.1 | [GridPositionPicker.java](src/main/java/com/comp2042/GridPositionPicker.java) | Finds valid, unoccupied board cells for coins and obstacles. |
 | 1.0, carried into 1.1 | [GameRulesTest.java](src/test/java/com/comp2042/GameRulesTest.java) and [GridPositionPickerTest.java](src/test/java/com/comp2042/GridPositionPickerTest.java) | Cover controls, power-up selection, scoring, and available cells. |
-| 1.2 | [Level.java](src/main/java/com/comp2042/Level.java) | Defines each level's name, coin goal, and starting walls. |
+| 1.2 | [Level.java](src/main/java/com/comp2042/Level.java) | Defines each level's name, objective, starting walls, and move budget. |
 | 1.2 | [LevelTest.java](src/test/java/com/comp2042/LevelTest.java) | Covers level goals, reset behavior, and maze connectivity. |
 | 1.3 | [Direction.java](src/main/java/com/comp2042/Direction.java) | Defines the four board directions, their coordinate offsets, and which directions are opposite. |
 | 1.3 | [SnakeMovementTest.java](src/test/java/com/comp2042/SnakeMovementTest.java) | Exercises movement and collisions using deterministic board positions. |
 | 1.4 | [BoardArtwork.java](src/main/java/com/comp2042/BoardArtwork.java) | Draws the grid and wall tiles on the game canvas. |
 | 1.4 | [SnakeArtwork.java](src/main/java/com/comp2042/SnakeArtwork.java) | Draws the connected snake outline as it moves, turns, and wraps. |
+| 1.4.1 | [SnakeSkin.java](src/main/java/com/comp2042/SnakeSkin.java) | Maps the Jade scale texture along the snake's body, including turns. |
+| 1.4.2 | [Appearance.java](src/main/java/com/comp2042/Appearance.java) | Holds a round's selected snake, wall, and floor artwork. |
+| 1.4.2 | [FlatSnakeArtwork.java](src/main/java/com/comp2042/FlatSnakeArtwork.java) | Draws the pixel and coral snake styles. |
+| 1.4.2 | [CoinSprites.java](src/main/java/com/comp2042/CoinSprites.java) | Loads and shares coin artwork so pickups reuse the image data. |
 | 1.4.3 | [CoinEffect.java](src/main/java/com/comp2042/CoinEffect.java) | Applies pickup points, temporary bonuses, and silver wall changes independently of JavaFX. |
 | 1.4.3 | [CoinEffectTest.java](src/test/java/com/comp2042/CoinEffectTest.java) and [ObstacleTest.java](src/test/java/com/comp2042/ObstacleTest.java) | Verify pickup behavior and encapsulated obstacle state. |
+| 1.5.0 | [JavaFxTestSupport.java](src/test/java/com/comp2042/JavaFxTestSupport.java), [ClassicFinalPickupTest.java](src/test/java/com/comp2042/ClassicFinalPickupTest.java), and [SprintMazeUiTest.java](src/test/java/com/comp2042/SprintMazeUiTest.java) | Run desktop tests for the Classic win and Sprint Maze's move limit. |
+| 1.5.1 | [AppearanceMenuUiTest.java](src/test/java/com/comp2042/AppearanceMenuUiTest.java), [FullscreenShortcutUiTest.java](src/test/java/com/comp2042/FullscreenShortcutUiTest.java), [HowToPlayUiTest.java](src/test/java/com/comp2042/HowToPlayUiTest.java), and [MazeSurvivalUiTest.java](src/test/java/com/comp2042/MazeSurvivalUiTest.java) | Verify artwork selection, fullscreen controls, the help dialog, and endless Maze. |
+| 1.5.1 | [Launcher.java](src/main/java/com/comp2042/Launcher.java) | Starts JavaFX from the bundled JAR through a plain Java entry point. |
 
 ## Modified Java classes
 
@@ -229,14 +259,17 @@ Players switch between Classic, Maze and Sprint Maze from the start menu. Automa
 | --- | --- |
 | [Coin.java](src/main/java/com/comp2042/Coin.java) | Chooses from available cells and delegates pickup behavior to its assigned rule. |
 | [Obstacle.java](src/main/java/com/comp2042/Obstacle.java) | Keeps obstacle positions in bounds and unique, returns copies of their coordinates, and restores the selected level's starting walls on reset. |
-| [Game.java](src/main/java/com/comp2042/Game.java) | Accounts for obstacles in Classic's win target, sets a fixed target for Maze, and restores the starting target on restart. |
+| [Game.java](src/main/java/com/comp2042/Game.java) | Applies Classic's board-filling rule, Maze's endless play, and Sprint Maze's coin target and move limit. Resets score and the selected mode's progress together. |
 | [Snake.java](src/main/java/com/comp2042/Snake.java) | Calculates each move, checks the destination, and updates the head and body together. Keeps movement independent of the JavaFX renderer. |
-| [GameController.java](src/main/java/com/comp2042/GameController.java) | Filters direction changes, ticks the movement model, delegates pickup effects, and restores the selected level on Tab. |
-| [MainMenuController.java](src/main/java/com/comp2042/MainMenuController.java) | Reads the selected level, initializes its walls, and creates the standalone movement model before spawning the first coin. |
-| [GameView.java](src/main/java/com/comp2042/GameView.java) | Owns the drawing layers and result overlays and displays the level, goal, and Maze coin progress. |
+| [GameController.java](src/main/java/com/comp2042/GameController.java) | Validates turns, advances the model, delegates pickup effects, and resets the selected mode on Tab. It also skips spawning when every cell is occupied. |
+| [MainMenuController.java](src/main/java/com/comp2042/MainMenuController.java) | Applies the selected level and artwork, initializes the round, and opens the player guide. |
+| [GameView.java](src/main/java/com/comp2042/GameView.java) | Draws the board and actors separately, shows the score in each mode and progress in Sprint Maze, and displays shortcuts after a loss. |
+| [Main.java](src/main/java/com/comp2042/Main.java) and [ViewManager.java](src/main/java/com/comp2042/ViewManager.java) | Read the build version and show it in the menu and game window so playtests can identify the build. |
+| [BlueCoin.java](src/main/java/com/comp2042/BlueCoin.java), [GoldCoin.java](src/main/java/com/comp2042/GoldCoin.java), [RainbowCoin.java](src/main/java/com/comp2042/RainbowCoin.java), and [SilverCoin.java](src/main/java/com/comp2042/SilverCoin.java) | Reuse shared sprites and supply their coin effects through the common `Coin` pickup path. |
 
 ## Unexpected problems
 
 - The original Maven Wrapper URL pointed to a missing distribution. Updating it to a specific Maven release made compilation and testing possible.
 - The old restart order created a coin before clearing the previous round's obstacles. Version 1.2 restores the selected level's layout before placing the snake and first coin, so Maze begins with the same walls after Tab.
 - The old movement code checked obstacles before wrapping. Version 1.3 finds the actual landing cell first, including when the blue coin enables wrapping.
+- The bundled JAR failed to launch because its manifest pointed directly to a JavaFX `Application` subclass. Maven now writes `Launcher` as the JAR entry point, which starts JavaFX with the bundled libraries.
