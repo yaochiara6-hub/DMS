@@ -8,14 +8,14 @@ import java.util.List;
 enum Level {
     /** The original game, starting without walls and with a goal to fill the board. */
     CLASSIC("Classic", 0, 0),
-    /** A fixed maze with a goal to collect ten coins. */
-    MAZE("Maze", 10, 0),
+    /** A survival mode played on a fixed maze. */
+    MAZE("Maze", 0, 0),
     /** A route-planning challenge with five coins and a finite move budget. */
     SPRINT_MAZE("Sprint Maze", 5, 120);
 
     /** Name shown in the main menu and during play. */
     private final String name;
-    /** Fixed number of coins needed to win, or zero for a target based on available cells. */
+    /** Fixed number of coins needed to win, or zero when the level has no fixed target. */
     private final int fixedCoinGoal;
     /** Maximum successful steps in a round, or zero for unlimited movement. */
     private final int moveLimit;
@@ -24,7 +24,7 @@ enum Level {
      * Defines the display name, win target and move budget for a level.
      *
      * @param name label shown to the player
-     * @param fixedCoinGoal coins required to win, or zero to use the available cell count
+     * @param fixedCoinGoal coins required to win, or zero when the level has no fixed target
      * @param moveLimit maximum successful steps, or zero for unlimited movement
      */
     Level(String name, int fixedCoinGoal, int moveLimit) {
@@ -33,7 +33,12 @@ enum Level {
         this.moveLimit = moveLimit;
     }
 
-    /** {@return whether the win target is independent of the number of available cells} */
+    /** {@return whether a coin target ends the round} */
+    boolean hasCoinGoal() {
+        return this != MAZE;
+    }
+
+    /** {@return whether the level uses a fixed target and displays pickup progress} */
     boolean hasFixedCoinGoal() {
         return fixedCoinGoal > 0;
     }
@@ -52,15 +57,19 @@ enum Level {
      * Determines the win target before the round begins.
      *
      * @param freeCells starting board capacity after placing the snake
-     * @return the fixed target for Maze or the starting capacity for Classic
+     * @return the board capacity for Classic, the fixed target for Sprint Maze, or zero for Maze
      */
     int initialCoinGoal(int freeCells) {
-        return hasFixedCoinGoal() ? fixedCoinGoal : freeCells;
+        return this == CLASSIC ? freeCells : fixedCoinGoal;
     }
 
-    /** {@return the win condition as text for the game display} */
+    /** {@return the objective shown in the game display} */
     String goalText() {
-        return hasFixedCoinGoal() ? "Collect " + fixedCoinGoal + " coins" : "Fill the board";
+        return switch (this) {
+            case CLASSIC -> "Fill the board";
+            case MAZE -> "Survive";
+            case SPRINT_MAZE -> "Collect " + fixedCoinGoal + " coins";
+        };
     }
 
     /**

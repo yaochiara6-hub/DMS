@@ -1,14 +1,19 @@
 package com.comp2042;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import java.awt.Point;
+import java.io.IOException;
 import java.util.List;
 
 /** Handles level selection and opens a new round from the JavaFX main menu. */
@@ -86,6 +91,21 @@ public class MainMenuController {
     }
 
     /**
+     * Opens the player guide above the main menu.
+     * @throws IOException if the bundled guide cannot be loaded
+     */
+    @FXML
+    private void handleHowToPlay() throws IOException {
+        Dialog<ButtonType> guide = new Dialog<>();
+        guide.setTitle("How to Play");
+        guide.initOwner(viewManager.getPrimaryStage());
+        guide.initModality(Modality.WINDOW_MODAL);
+        guide.setDialogPane(FXMLLoader.load(Main.class.getResource("/resources/views/HowToPlay.fxml")));
+        guide.show();
+    }
+
+
+    /**
      * Initializes a round, lays out its board and score panel, and connects the keyboard controls.
      *
      * @param gameStage window that displays the game and stops its animation when hidden
@@ -108,6 +128,7 @@ public class MainMenuController {
         Scene gameScene = new Scene(gamePane);
         gameScene.getStylesheets().add("resources/views/styling.css");
         gameScene.addEventFilter(KeyEvent.KEY_PRESSED, controller::handle);
+        gameScene.addEventFilter(KeyEvent.KEY_RELEASED, controller::handleKeyRelease);
         gameStage.setOnHidden(event -> controller.stopAnimation());
         return gameScene;
     }

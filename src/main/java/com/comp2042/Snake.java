@@ -127,6 +127,11 @@ public class Snake {
         return false;
     }
 
+    /** {@return the number of occupied cells, including the head} */
+    int occupiedCellCount() {
+        return body.size() + 1;
+    }
+
     /** {@return copied body positions in tail-to-head order} */
     public List<Point> getBody() {
         return body.stream().map(Point::new).toList();

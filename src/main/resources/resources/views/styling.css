@@ -87,9 +87,66 @@
     -fx-background-color: #6fc99e;
 }
 
-#menuControls {
-    -fx-font-size: 13;
-    -fx-text-fill: #a6ccc5;
+.menuSecondaryButton, .menuDialog .button {
+    -fx-font-size: 14;
+    -fx-text-fill: #edf8f3;
+    -fx-background-color: #203d42;
+    -fx-background-radius: 9;
+    -fx-border-color: #47736f;
+    -fx-border-radius: 9;
+    -fx-cursor: hand;
+}
+
+.menuSecondaryButton:hover, .menuSecondaryButton:focused, .menuDialog .button:hover, .menuDialog .button:focused {
+    -fx-border-color: #a8f6cd;
+    -fx-background-color: #315653;
+}
+
+.menuDialog, .helpDialog .scroll-pane, .helpDialog .scroll-pane > .viewport {
+    -fx-background-color: #101f25;
+}
+
+.helpDialog .scroll-bar:vertical {
+    -fx-background-color: #101f25;
+    -fx-pref-width: 12;
+}
+
+.helpDialog .scroll-bar:vertical .thumb {
+    -fx-background-color: #47736f;
+    -fx-background-radius: 6;
+}
+
+.helpDialog .scroll-bar:vertical .increment-button, .helpDialog .scroll-bar:vertical .decrement-button {
+    -fx-background-color: transparent;
+}
+
+.helpDialog .scroll-bar:vertical .increment-arrow, .helpDialog .scroll-bar:vertical .decrement-arrow {
+    -fx-background-color: #a9dfcb;
+}
+
+.helpDialog .guideContent {
+    -fx-padding: 8 20 12 12;
+}
+
+.helpDialog .label {
+    -fx-text-fill: #e1f2ed;
+    -fx-font-size: 14;
+}
+
+.helpDialog .guideHeading {
+    -fx-font-size: 18;
+    -fx-font-weight: bold;
+    -fx-text-fill: #baf6d4;
+}
+
+.helpDialog .guideTerm {
+    -fx-font-weight: bold;
+    -fx-text-fill: #baf6d4;
+}
+
+.helpDialog .guideEntries {
+    -fx-hgap: 14;
+    -fx-vgap: 8;
 }
 
 #gameHud {
@@ -123,6 +180,9 @@
 #gameOverLabel, #gameWonLabel {
     -fx-font-family: "SF Pixelate";
     -fx-font-size: 27;
+}
+
+#gameOverPanel, #gameWonLabel {
     -fx-background-color: #11252ce8;
     -fx-background-radius: 12;
     -fx-border-radius: 12;
@@ -131,7 +191,15 @@
 
 #gameOverLabel {
     -fx-text-fill: #ffd5c4;
+}
+
+#gameOverPanel {
     -fx-border-color: #c27d73;
+}
+
+#lossControls {
+    -fx-font-size: 14;
+    -fx-text-fill: #e1f2ed;
 }
 
 #gameWonLabel {

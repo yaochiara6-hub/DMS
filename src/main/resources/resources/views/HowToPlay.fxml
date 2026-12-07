@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import java.net.URL?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<DialogPane id="howToPlayPane" styleClass="menuDialog, helpDialog" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1">
+    <stylesheets><URL value="@styling.css" /></stylesheets>
+    <content>
+        <ScrollPane id="howToPlayScroll" fitToWidth="true" hbarPolicy="NEVER" prefViewportWidth="515" prefViewportHeight="425" accessibleText="How to Play instructions">
+            <VBox styleClass="guideContent" spacing="16">
+                <Label wrapText="true" text="Choose a mode and click Start. Press an arrow key to start moving. Steer the snake to collect coins and grow. Hitting a wall, the edge of the board, or your own body ends the round. A blue coin temporarily lets you cross the board edges." />
+
+                <VBox spacing="8">
+                    <Label text="Game Modes" styleClass="guideHeading" />
+                    <GridPane styleClass="guideEntries">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="108" />
+                            <ColumnConstraints hgrow="ALWAYS" />
+                        </columnConstraints>
+                        <Label text="Classic" styleClass="guideTerm" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Fill all the available spaces with your snake. The board starts empty, and there is no move limit." GridPane.columnIndex="1" />
+                        <Label text="Maze" styleClass="guideTerm" GridPane.rowIndex="1" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Survive as long as you can in a fixed maze. Collect coins for points and keep going until you crash." GridPane.rowIndex="1" GridPane.columnIndex="1" />
+                        <Label text="Sprint Maze" styleClass="guideTerm" GridPane.rowIndex="2" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Collect 5 coins in 120 moves on a different maze layout. Each square you move uses one move. Collecting the fifth coin on your last move still wins." GridPane.rowIndex="2" GridPane.columnIndex="1" />
+                    </GridPane>
+                </VBox>
+
+                <VBox spacing="8">
+                    <Label text="Coins" styleClass="guideHeading" />
+                    <Label wrapText="true" text="Every coin grows your snake by one segment and counts as one pickup toward your goal." />
+                    <GridPane styleClass="guideEntries">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="108" />
+                            <ColumnConstraints hgrow="ALWAYS" />
+                        </columnConstraints>
+                        <Label text="Red" styleClass="guideTerm" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Gives 5 points." GridPane.columnIndex="1" />
+                        <Label text="Gold" styleClass="guideTerm" GridPane.rowIndex="1" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Gives 15 points." GridPane.rowIndex="1" GridPane.columnIndex="1" />
+                        <Label text="Rainbow" styleClass="guideTerm" GridPane.rowIndex="2" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Gives 5 points and speeds up the snake until your next pickup." GridPane.rowIndex="2" GridPane.columnIndex="1" />
+                        <Label text="Blue" styleClass="guideTerm" GridPane.rowIndex="3" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Gives 5 points and lets you cross a board edge to appear on the opposite side until your next pickup." GridPane.rowIndex="3" GridPane.columnIndex="1" />
+                        <Label text="Silver" styleClass="guideTerm" GridPane.rowIndex="4" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Gives 5 points and adds walls. Each new wall reduces the number of coins needed to win. Available only in Classic." GridPane.rowIndex="4" GridPane.columnIndex="1" />
+                    </GridPane>
+                </VBox>
+
+                <VBox spacing="8">
+                    <Label text="Controls" styleClass="guideHeading" />
+                    <GridPane styleClass="guideEntries">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="108" />
+                            <ColumnConstraints hgrow="ALWAYS" />
+                        </columnConstraints>
+                        <Label text="Arrow keys" styleClass="guideTerm" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Start moving, steer, or resume after pausing." GridPane.columnIndex="1" />
+                        <Label text="P" styleClass="guideTerm" GridPane.rowIndex="1" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Pause the game." GridPane.rowIndex="1" GridPane.columnIndex="1" />
+                        <Label text="Tab" styleClass="guideTerm" GridPane.rowIndex="2" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Restart the current mode with a fresh score, the original layout, and a fresh move budget in Sprint Maze." GridPane.rowIndex="2" GridPane.columnIndex="1" />
+                        <Label text="Esc" styleClass="guideTerm" GridPane.rowIndex="3" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Leave the round and return to the main menu." GridPane.rowIndex="3" GridPane.columnIndex="1" />
+                        <Label text="F11" styleClass="guideTerm" GridPane.rowIndex="4" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Switch between fullscreen and windowed mode." GridPane.rowIndex="4" GridPane.columnIndex="1" />
+                        <Label text="Window ×" styleClass="guideTerm" GridPane.rowIndex="5" GridPane.valignment="TOP" />
+                        <Label wrapText="true" text="Close the game." GridPane.rowIndex="5" GridPane.columnIndex="1" />
+                    </GridPane>
+                </VBox>
+            </VBox>
+        </ScrollPane>
+    </content>
+    <buttonTypes><ButtonType text="Close" buttonData="CANCEL_CLOSE" /></buttonTypes>
+</DialogPane>

@@ -23,7 +23,9 @@
                 <ChoiceBox fx:id="floorChoice" accessibleText="Floor" prefWidth="145" GridPane.columnIndex="1" GridPane.rowIndex="3" />
             </GridPane>
         </HBox>
-        <Button fx:id="btn_start" onAction="#handleStart" text="Start" prefWidth="148" prefHeight="42" styleClass="startAndQuitBtn" />
-        <Label id="menuControls" text="Arrow keys to move  ·  P to pause  ·  Tab to restart" />
+        <HBox alignment="CENTER" spacing="12">
+            <Button fx:id="btn_start" onAction="#handleStart" text="Start" prefWidth="148" prefHeight="42" styleClass="startAndQuitBtn" />
+            <Button id="howToPlayButton" onAction="#handleHowToPlay" text="How to Play" prefWidth="148" prefHeight="42" styleClass="menuSecondaryButton" />
+        </HBox>
     </VBox>
 </AnchorPane>

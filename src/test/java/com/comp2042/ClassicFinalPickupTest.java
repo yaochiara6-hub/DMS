@@ -72,6 +72,12 @@ class ClassicFinalPickupTest {
                 return null;
             });
             awaitJavaFx(() -> round.gameOver().isVisible(), "The restarted round should respond to input");
+            onJavaFx(() -> {
+                Label controls = (Label) round.stage().getScene().lookup("#lossControls");
+                assertEquals("Tab to RESTART\nEsc to EXIT", controls.getText());
+                assertTrue(controls.getParent().isVisible());
+                return null;
+            });
         } finally {
             onJavaFx(() -> {
                 round.controller().stopAnimation();

@@ -5,10 +5,12 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
@@ -23,13 +25,13 @@ public class GameView {
     /** Drawing context for the layer containing the snake and current coin. */
     private GraphicsContext actorGraphics;
 
-    /** Overlay shown when a collision ends the round. */
+    /** Title of the overlay shown after a loss. */
     private Label gameOverLabel;
 
     /** Overlay shown when the player reaches the level's goal. */
     private Label gameWonLabel;
 
-    /** Displays points and, in Maze, coins collected toward the goal. */
+    /** Displays points and, in Sprint Maze, progress toward the coin target. */
     private Label scoreLabel;
     /** Displays the remaining steps in a move-limited round. */
     private Label movesRemainingLabel;
@@ -108,6 +110,17 @@ public class GameView {
         gameOverLabel.setId("gameOverLabel");
         gameOverLabel.setVisible(false);
 
+        Label lossControls = new Label("Tab to RESTART\nEsc to EXIT");
+        lossControls.setId("lossControls");
+        lossControls.setTextAlignment(TextAlignment.CENTER);
+        lossControls.setLineSpacing(3);
+        VBox gameOverPanel = new VBox(8, gameOverLabel, lossControls);
+        gameOverPanel.setId("gameOverPanel");
+        gameOverPanel.setAlignment(Pos.CENTER);
+        gameOverPanel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        gameOverPanel.visibleProperty().bind(gameOverLabel.visibleProperty());
+        gameOverPanel.managedProperty().bind(gameOverPanel.visibleProperty());
+
         gameWonLabel = new Label("YOU WON!");
         gameWonLabel.setId("gameWonLabel");
         gameWonLabel.setVisible(false);
@@ -130,7 +143,7 @@ public class GameView {
             hud.getChildren().add(movesRemainingLabel);
         }
         updateScoreLabel();
-        return new StackPane(gridCanvas, actors, gameOverLabel, gameWonLabel);
+        return new StackPane(gridCanvas, actors, gameOverPanel, gameWonLabel);
     }
 
     /** {@return the level goal and score panel created by {@link #makeBoard}} */
@@ -178,7 +191,7 @@ public class GameView {
     /**
      * Clears and repaints the board with the current coin, snake, and obstacles.
      *
-     * @param coin current coin and its grid position
+     * @param coin current coin, or {@code null} when all cells are occupied
      * @param snek snake and its current head and body positions
      * @param obstacle obstacle cells to draw
      */
@@ -189,7 +202,7 @@ public class GameView {
     /**
      * Draws the current board with the snake partially advanced along its next step.
      *
-     * @param coin current coin and its grid position
+     * @param coin current coin, or {@code null} when all cells are occupied
      * @param snek snake and its last committed positions
      * @param obstacle obstacle cells to draw
      * @param nextHead next legal landing cell, or {@code null} to draw the committed positions
@@ -209,14 +222,16 @@ public class GameView {
         }
         actorGraphics.clearRect(0, 0, actors.getWidth(), actors.getHeight());
 
-        Point coinPosition = coin.getPos();
-        double coinX = coinPosition.x * cellSize;
-        double coinY = coinPosition.y * cellSize;
-        actorGraphics.setFill(COIN_HALO);
-        actorGraphics.fillOval(coinX + 0.04 * cellSize, coinY + 0.04 * cellSize, 0.92 * cellSize, 0.92 * cellSize);
-        double inset = 0.075 * cellSize;
-        double coinSize = cellSize - 2 * inset;
-        actorGraphics.drawImage(coin.getImage(), coinX + inset, coinY + inset, coinSize, coinSize);
+        Point coinPosition = coin == null ? null : coin.getPos();
+        if (coinPosition != null) {
+            double coinX = coinPosition.x * cellSize;
+            double coinY = coinPosition.y * cellSize;
+            actorGraphics.setFill(COIN_HALO);
+            actorGraphics.fillOval(coinX + 0.04 * cellSize, coinY + 0.04 * cellSize, 0.92 * cellSize, 0.92 * cellSize);
+            double inset = 0.075 * cellSize;
+            double coinSize = cellSize - 2 * inset;
+            actorGraphics.drawImage(coin.getImage(), coinX + inset, coinY + inset, coinSize, coinSize);
+        }
 
         boolean moving = nextHead != null && progress > 0;
         boolean grows = moving && nextHead.equals(coinPosition);
